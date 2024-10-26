@@ -1,4 +1,4 @@
-Author: Jaywu Jun (jj774), Bryant Hwang (), Elliott Lin ()
+Author: Bryant Hwang (), Elliott Lin (), Jaywu Jun (jj774)
 
 Collaborators:
  - 
