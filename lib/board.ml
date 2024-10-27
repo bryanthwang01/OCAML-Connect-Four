@@ -40,7 +40,27 @@ module Connect4Board = struct
     let separator = String.make ((List.length (List.hd board) * 4) - 1) '-' in
     String.concat ("\n" ^ separator ^ "\n") rows
 
-  let play_move board move = failwith "TODO"
+  let play_move (board, turn) move =
+    let col = move - 1 in
+    if col < 0 || col >= List.length (List.hd board) then raise BadMove;
+    let place_piece_in_row row =
+      List.mapi
+        (fun i cell -> if i = col then if turn = 1 then 'X' else 'O' else cell)
+        row
+    in
+    let rec find_empty_row index =
+      if index < 0 then raise BadMove (* Column is full *)
+      else if List.nth (List.nth board index) col = ' ' then index
+      else find_empty_row (index - 1)
+    in
+    let row_index = find_empty_row (List.length board - 1) in
+    let new_row = place_piece_in_row (List.nth board row_index) in
+    let new_board =
+      List.mapi (fun i row -> if i = row_index then new_row else row) board
+    in
+
+    let next_turn = if turn = 1 then 2 else 1 in
+    (new_board, next_turn)
 
   type state =
     | Win_1
