@@ -1,4 +1,5 @@
 (library
  (name cs3110_final_proj_lin_hwang_jun)
+ (modules board user_interface)
  (instrumentation
   (backend bisect_ppx)))

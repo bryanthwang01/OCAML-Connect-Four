@@ -18,5 +18,8 @@ struct
   let print_board board = print_endline (B.string_of_board board)
   let print_message s = failwith "TODO"
   let get_input turn = failwith "TODO"
-  let rec loop (board, turn) = let move = get_input turn in loop (B.play_move (board, turn) move)
+
+  let rec loop (board, turn) =
+    let move = get_input turn in
+    loop (B.play_move (board, turn) move)
 end

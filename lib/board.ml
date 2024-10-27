@@ -32,8 +32,13 @@ module Connect4Board = struct
 
   exception BadMove
 
-  let string_of_board board =
-    failwith "TODO: return the board as a string\nacross multiple lines"
+  let string_of_board (board : t) : string =
+    let row_to_string row =
+      List.map (String.make 1) row |> String.concat " | "
+    in
+    let rows = List.map row_to_string board in
+    let separator = String.make ((List.length (List.hd board) * 4) - 1) '-' in
+    String.concat ("\n" ^ separator ^ "\n") rows
 
   let play_move board move = failwith "TODO"
 
