@@ -63,12 +63,12 @@ module Connect4Board = struct
       data
 
   let string_of_board (board : t) : string =
-    let row_to_string row =
-      List.map (String.make 1) row |> String.concat " | "
+    let row_to_string =
+      List.fold_left (fun acc a -> acc ^ String.make 1 a ^ " | ") "| "
     in
     let rows = List.map row_to_string board in
-    let separator = String.make ((List.length (List.hd board) * 4) - 1) '-' in
-    String.concat ("\n" ^ separator ^ "\n") rows
+    let sep = String.make ((List.length (List.hd board) * 4) + 1) '-' in
+    sep ^ "\n" ^ String.concat ("\n" ^ sep ^ "\n") rows ^ "\n" ^ sep
 
   let find_move board col =
     if col < 1 || col > 7 then raise BadMove;
@@ -105,12 +105,10 @@ module Connect4Board = struct
     | Draw
     | Ongoing
 
-  (* let is_done board (row, col) = for *)
   let is_done board (row, col) =
     let check_line line =
       let str_line = List.map (String.make 1) line |> String.concat "" in
       if String.length str_line < 4 then Ongoing
-        (* Not enough elements for a win *)
       else
         let rec check_substring i =
           if i > String.length str_line - 4 then Ongoing
@@ -171,10 +169,15 @@ module Connect4Board = struct
       if List.length line < 4 then Ongoing else check_line line
     in
 
+    let check_draw () =
+      not (List.fold_left (fun acc a -> acc || a = ' ') false (List.hd board))
+    in
+
     (* Check all directions *)
     if check_horizontal () <> Ongoing then check_horizontal ()
     else if check_vertical () <> Ongoing then check_vertical ()
     else if check_diagonal_down () <> Ongoing then check_diagonal_down ()
     else if check_diagonal_up () <> Ongoing then check_diagonal_up ()
+    else if check_draw () then Draw
     else Ongoing
 end
