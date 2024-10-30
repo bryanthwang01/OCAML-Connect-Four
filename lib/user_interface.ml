@@ -59,7 +59,10 @@ struct
     print_string ("\027[A\027[K" *^ 16);
     match B.is_done new_board (B.find_move board move) with
     | B.Ongoing -> loop (new_board, new_turn)
-    | x -> print_board (new_board, new_turn); print_message x; print_endline ""
+    | x ->
+        print_board (new_board, new_turn);
+        print_message x;
+        print_endline ""
 
   let play =
     print_endline "";
