@@ -38,6 +38,9 @@ module type Board = sig
   val is_done : t -> int * int -> state
   (** [is_done board (row, col)] is the game's state with [(row, col)] being the
       location of the last move *)
+
+  val to_list : t -> char list list
+  (** [to_list board] returns the board as a list of lists of characters. *)
 end
 
 module Connect4Board = struct
@@ -180,4 +183,6 @@ module Connect4Board = struct
     else if check_diagonal_up () <> Ongoing then check_diagonal_up ()
     else if check_draw () then Draw
     else Ongoing
+
+  let to_list (board : t) : char list list = board
 end
