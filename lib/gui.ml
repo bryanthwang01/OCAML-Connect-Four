@@ -1,124 +1,106 @@
 open Graphics
 open Board
+open User_interface
 
-module GUI (B : Board) = struct
-  let width = 700
-  let height = 600
-  let cell_width = width / 7
-  let cell_height = height / 6
-  let board = ref B.empty
-  let turn = ref 1
+module MakeMyGUI (B : Board) : UI with type t = B.t with type state = B.state =
+struct
+  type t = B.t
+  type state = B.state
 
-  let delay seconds =
-    let start_time = Sys.time () in
-    while Sys.time () < start_time +. seconds do
-      ()
-    done
+  let width, height, message_height = (700, 600, 35)
+  let cell_width, cell_height = (width / 7, height / 6)
+  let my_blue, my_red, my_yellow = (0x2234C0, 0xD00010, 0xF0F010)
 
-  let draw_board () =
-    clear_graph ();
-    set_color blue;
+  let display_board board =
+    (* clear_graph (); *)
+    set_color my_blue;
     fill_rect 0 0 width height;
-    let board_list = B.to_list !board in
+    let board_list = B.to_list board in
     for row = 0 to 5 do
       for col = 0 to 6 do
         let x = col * cell_width in
         let y = (5 - row) * cell_height in
-        set_color white;
+        let piece = List.nth (List.nth board_list row) col in
+        (match piece with
+        | 'X' -> set_color my_red
+        | 'O' -> set_color my_yellow
+        | _ -> set_color white);
         fill_circle
           (x + (cell_width / 2))
           (y + (cell_height / 2))
-          (min cell_width cell_height / 3);
-        let piece = List.nth (List.nth board_list row) col in
-        match piece with
-        | 'X' ->
-            set_color red;
-            fill_circle
-              (x + (cell_width / 2))
-              (y + (cell_height / 2))
-              (min cell_width cell_height / 3)
-        | 'O' ->
-            set_color yellow;
-            fill_circle
-              (x + (cell_width / 2))
-              (y + (cell_height / 2))
-              (min cell_width cell_height / 3)
-        | _ -> ()
+          (min cell_width cell_height / 3)
       done
     done
 
-  let handle_move col =
-    try
-      let row, _ = B.find_move !board (col + 1) in
-      let new_board, new_turn = B.play_move (!board, !turn) (col + 1) in
-      board := new_board;
-      turn := new_turn;
-      draw_board ();
-      match B.is_done !board (row, col) with
-      | B.Win_1 ->
-          set_text_size 36;
-          (* Increase text size *)
-          let text = "Player 1 (X) wins!" in
-          let text_width = text_size text |> fst in
-          let x = (width / 2) - (text_width / 2) in
-          let y = height / 2 in
-          set_color white;
-          fill_rect (x - 10) (y - 10) (text_width + 20) 50;
-          (* Draw background rectangle *)
-          set_color red;
-          moveto x y;
-          draw_string text;
-          delay 3.0;
-          (* Delay to give the player time to see the message *)
-          ignore (read_key ())
-      | B.Win_2 ->
-          set_text_size 36;
-          (* Increase text size *)
-          let text = "Player 2 (O) wins!" in
-          let text_width = text_size text |> fst in
-          let x = (width / 2) - (text_width / 2) in
-          let y = height / 2 in
-          set_color white;
-          fill_rect (x - 10) (y - 10) (text_width + 20) 50;
-          (* Draw background rectangle *)
-          set_color yellow;
-          moveto x y;
-          draw_string text;
-          delay 3.0;
-          (* Delay to give the player time to see the message *)
-          ignore (read_key ())
-      | B.Draw ->
-          set_text_size 36;
-          (* Increase text size *)
-          let text = "The game is a draw!" in
-          let text_width = text_size text |> fst in
-          let x = (width / 2) - (text_width / 2) in
-          let y = height / 2 in
-          set_color white;
-          fill_rect (x - 10) (y - 10) (text_width + 20) 50;
-          (* Draw background rectangle *)
-          set_color black;
-          moveto x y;
-          draw_string text;
-          delay 3.0;
-          (* Delay to give the player time to see the message *)
-          ignore (read_key ())
-      | B.Ongoing -> ()
-    with B.BadMove -> ()
+  let display_message ?state message =
+    (* let text_width, text_height = text_size message in *)
+    set_color
+      (match state with
+      | Some x -> (
+          match x with
+          | B.Win_1 -> my_red
+          | B.Win_2 -> my_yellow
+          | B.Draw -> white
+          | _ -> my_blue)
+      | None -> my_blue);
+    fill_rect 0 height width message_height;
+    set_text_size 100;
+    set_color
+      (match state with
+      | Some x -> (
+          match x with
+          | B.Win_1 -> white
+          | B.Win_2 -> black
+          | B.Draw -> black
+          | _ -> white)
+      | None -> white);
+    moveto 20 (height + 10);
+    draw_string message
 
-  let rec game_loop () =
+  let message_of_state state =
+    match state with
+    | B.Win_1 -> "Player 1 wins!"
+    | B.Win_2 -> "Player 2 wins!"
+    | B.Draw -> "The game is a draw!"
+    | B.Ongoing -> ""
+
+  let rec get_input ?message (board, turn) =
+    display_message
+      ((match message with
+       | Some string -> string ^ ": "
+       | None -> "")
+      ^ "Player " ^ string_of_int turn ^ " to move");
+
     let status = wait_next_event [ Button_down ] in
-    let col = status.mouse_x / cell_width in
-    handle_move col;
-    game_loop ()
+    try
+      let move = (status.mouse_x / cell_width) + 1 in
+      let _ = B.find_move board move in
+      move
+    with x ->
+      get_input (board, turn)
+        ~message:
+          ("Invalid input. Please enter a"
+          ^
+          match x with
+          | Failure _ -> "n integer"
+          | B.BadMove -> " (non-filled) column's number"
+          | _ -> " legal move")
 
-  let start () =
-    open_graph (Printf.sprintf " %dx%d" width height);
+  let rec loop (board, turn) =
+    display_board board;
+    let move = get_input (board, turn) in
+    let new_board, new_turn =
+      try B.play_move (board, turn) move with B.BadMove -> (board, turn)
+    in
+    match B.get_state new_board (B.find_move board move) with
+    | B.Ongoing -> loop (new_board, new_turn)
+    | x ->
+        display_board new_board;
+        display_message (message_of_state x) ~state:x;
+        ignore (read_key ())
+
+  let play () =
+    open_graph (Printf.sprintf " %dx%d" width (height + message_height));
     set_window_title "Connect 4";
-    draw_board ();
-    game_loop ()
+    loop (B.empty, 1)
 end
-
-module MyUI = GUI (Connect4Board)
-
-let () = MyUI.start ()

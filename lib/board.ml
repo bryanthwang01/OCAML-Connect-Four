@@ -35,15 +35,15 @@ module type Board = sig
     | Draw
     | Ongoing  (** [state] is an enumeration of game states *)
 
-  val is_done : t -> int * int -> state
-  (** [is_done board (row, col)] is the game's state with [(row, col)] being the
+  val get_state : t -> int * int -> state
+  (** [get_state board (row, col)] is the game's state with [(row, col)] being the
       location of the last move *)
 
   val to_list : t -> char list list
   (** [to_list board] returns the board as a list of lists of characters. *)
 end
 
-module Connect4Board = struct
+module Connect4Board : Board = struct
   type t = char list list
 
   exception BadMove
@@ -84,14 +84,6 @@ module Connect4Board = struct
     find_coor (List.length board - 1)
 
   let play_move (board, turn) move =
-    (* let col = move - 1 in if col < 0 || col >= List.length (List.hd board)
-       then raise BadMove; let place_piece_in_row row = List.mapi (fun i cell ->
-       if i = col then if turn = 1 then 'X' else 'O' else cell) row in let rec
-       find_empty_row index = if index < 0 then raise BadMove (* Column is full
-       *) else if List.nth (List.nth board index) col = ' ' then index else
-       find_empty_row (index - 1) in let row_index = find_empty_row (List.length
-       board - 1) in let new_row = place_piece_in_row (List.nth board row_index)
-       in *)
     let row, col = find_move board move in
     let char = if turn = 1 then 'X' else 'O' in
     let new_board =
@@ -108,7 +100,7 @@ module Connect4Board = struct
     | Draw
     | Ongoing
 
-  let is_done board (row, col) =
+  let get_state board (row, col) =
     let check_line line =
       let str_line = List.map (String.make 1) line |> String.concat "" in
       if String.length str_line < 4 then Ongoing
@@ -134,16 +126,18 @@ module Connect4Board = struct
       check_line line
     in
 
+    let out r c =
+      r < 0
+      || r >= List.length board
+      || c < 0
+      || c >= List.length (List.hd board)
+    in
+
     let check_diagonal_down () =
       (* Check diagonal win (down-right) *)
       let line =
         let rec aux r c acc =
-          if
-            r < 0
-            || r >= List.length board
-            || c < 0
-            || c >= List.length (List.hd board)
-          then acc
+          if out r c then acc
           else aux (r + 1) (c + 1) (List.nth (List.nth board r) c :: acc)
         in
         aux (row - min row col) (col - min row col) []
@@ -155,12 +149,7 @@ module Connect4Board = struct
       (* Check diagonal win (up-right) *)
       let line =
         let rec aux r c acc =
-          if
-            r < 0
-            || r >= List.length board
-            || c < 0
-            || c >= List.length (List.hd board)
-          then acc
+          if out r c then acc
           else aux (r - 1) (c + 1) (List.nth (List.nth board r) c :: acc)
         in
         aux

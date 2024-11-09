@@ -7,6 +7,6 @@ open Cs3110_final_proj_lin_hwang_jun.User_interface
 (* let () = MyUI.print_message Connect4Board.Draw; *)
 
 open Cs3110_final_proj_lin_hwang_jun.Gui
-module MyUI = GUI (Connect4Board)
+module MyUI = MakeMyGUI (Connect4Board)
 
-let () = MyUI.start ()
+let () = MyUI.play ()

@@ -4,11 +4,12 @@ module type UI = sig
   type t
   type state
 
-  val print_board : t * int -> unit
+  val display_board : t -> unit
   val loop : t * int -> unit
-  val play : unit
+  val play : unit -> unit
   val get_input : ?message:string -> t * int -> int
-  val print_message : state -> unit
+  val message_of_state : state -> string
+  val display_message : ?state:state -> string -> unit
 end
 
 module MakeMyUI (B : Board) : UI with type t = B.t with type state = B.state =
@@ -18,16 +19,18 @@ struct
 
   let rec ( *^ ) string i = if i = 0 then "" else string ^ (string *^ (i - 1))
 
-  let print_board (board, turn) =
+  let display_board board =
     print_endline (B.string_of_board board);
     print_endline "  1   2   3   4   5   6   7  "
 
-  let print_message s =
+  let message_of_state s =
     match s with
-    | B.Win_1 -> print_endline "Player 1 (X) wins!"
-    | B.Win_2 -> print_endline "Player 2 (O) wins!"
-    | B.Draw -> print_endline "The game is a draw!"
-    | B.Ongoing -> ()
+    | B.Win_1 -> "Player 1 (X) wins!"
+    | B.Win_2 -> "Player 2 (O) wins!"
+    | B.Draw -> "The game is a draw!"
+    | B.Ongoing -> ""
+
+  let display_message ?state = print_endline
 
   let rec get_input ?message (board, turn) =
     print_endline
@@ -50,21 +53,21 @@ struct
           ^ "\027[0m")
 
   let rec loop (board, turn) =
-    print_board (board, turn);
+    display_board board;
     let move = get_input (board, turn) in
 
     let new_board, new_turn =
       try B.play_move (board, turn) move with B.BadMove -> (board, turn)
     in
     print_string ("\027[A\027[K" *^ 16);
-    match B.is_done new_board (B.find_move board move) with
+    match B.get_state new_board (B.find_move board move) with
     | B.Ongoing -> loop (new_board, new_turn)
     | x ->
-        print_board (new_board, new_turn);
-        print_message x;
+        display_board new_board;
+        display_message (message_of_state x);
         print_endline ""
 
-  let play =
+  let play () =
     print_endline "";
     loop (B.empty, 1)
 end

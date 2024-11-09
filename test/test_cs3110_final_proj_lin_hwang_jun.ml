@@ -58,7 +58,7 @@ module MakeBoardTester (B : Board with type t = Connect4Board.t) = struct
     List.map
       (fun ((title, (row, col), state), board) ->
         TestFuncs.test "IS_DONE" title
-          (fun board -> B.is_done board (row, col))
+          (fun board -> B.get_state board (row, col))
           board state ~printer:string_of_state)
       boards
 

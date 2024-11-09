@@ -1,7 +1,7 @@
 (library
  (name cs3110_final_proj_lin_hwang_jun)
  (public_name cs3110_final_proj_lin_hwang_jun)
- (modules board user_interface gui)
+ ; (modules board user_interface gui)
  (libraries csv graphics)
  (instrumentation
   (backend bisect_ppx)))
