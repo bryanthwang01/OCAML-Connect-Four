@@ -1,9 +1,8 @@
 open OUnit2
-open Cs3110_final_proj_lin_hwang_jun.Board
+open Cs3110_final_proj_lin_hwang_jun
 open Csv
 
 module TestFuncs = struct
-  module B = Connect4Board
 
   (** [test name desc func input output ~printer:printer] constructs a generic
       test case.
@@ -23,7 +22,7 @@ module TestFuncs = struct
     List.fold_left
       (fun (tot, part) a ->
         if List.length a <> 7 then
-          (tot @ [ (parse_meta_data a, B.board_of_csv part) ], [])
+          (tot @ [ (parse_meta_data a, Board.board_of_csv part) ], [])
         else (tot, part @ [ a ]))
       ([], []) (Csv.load path)
 end
@@ -31,8 +30,8 @@ end
 (*===============================================================*)
 (*===============================================================*)
 
-module MakeBoardTester (B : Board with type t = Connect4Board.t) = struct
-  type t = Connect4Board.t
+module BoardTester = struct
+  type t = Board.t
 
   let make_is_done_tests path =
     let meta_data_of_csv lst =
@@ -40,25 +39,25 @@ module MakeBoardTester (B : Board with type t = Connect4Board.t) = struct
         ( List.nth lst 0,
           (int_of_string (List.nth lst 1), int_of_string (List.nth lst 2)),
           match List.nth lst 3 with
-          | "1" -> B.Win_1
-          | "2" -> B.Win_2
-          | "Ongoing" -> B.Ongoing
-          | "Draw" -> B.Draw
+          | "1" -> Board.Win_1
+          | "2" -> Board.Win_2
+          | "Ongoing" -> Board.Ongoing
+          | "Draw" -> Board.Draw
           | _ -> failwith "Improper Meta Data" )
       with _ -> failwith "Improper Meta Data"
     in
     let boards, _ = TestFuncs.csv_parse meta_data_of_csv path in
     let string_of_state state =
       match state with
-      | B.Win_1 -> "Win_1"
-      | B.Win_2 -> "Win_2"
-      | B.Ongoing -> "Ongoing"
-      | B.Draw -> "Draw"
+      | Board.Win_1 -> "Win_1"
+      | Board.Win_2 -> "Win_2"
+      | Board.Ongoing -> "Ongoing"
+      | Board.Draw -> "Draw"
     in
     List.map
       (fun ((title, (row, col), state), board) ->
         TestFuncs.test "IS_DONE" title
-          (fun board -> B.get_state board (row, col))
+          (fun board -> Board.get_state board (row, col))
           board state ~printer:string_of_state)
       boards
 
@@ -77,7 +76,7 @@ module MakeBoardTester (B : Board with type t = Connect4Board.t) = struct
     List.map
       (fun ((title, move, (row, col)), board) ->
         TestFuncs.test "FIND_MOVE" title
-          (fun board -> B.find_move board move)
+          (fun board -> Board.find_move board move)
           board (row, col) ~printer:string_of_int_pair)
       boards
 
@@ -90,8 +89,8 @@ module MakeBoardTester (B : Board with type t = Connect4Board.t) = struct
     List.map
       (fun ((title, move), board) ->
         TestFuncs.test_exception "FIND_MOVE EXCEPTIONS" title
-          (fun (b, m) -> B.find_move b m)
-          (board, move) B.BadMove)
+          (fun (b, m) -> Board.find_move b m)
+          (board, move) Board.BadMove)
       boards
 
   let tests =
@@ -136,7 +135,7 @@ end
    8) *)
 (* yuh *)
 
-module BoardTester = MakeBoardTester (Connect4Board)
+(* module BoardTester = BoardTester *)
 
 let suite = "TEST SUITE" >::: List.flatten [ BoardTester.tests ]
 let () = run_test_tt_main suite
