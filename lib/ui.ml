@@ -5,9 +5,10 @@ type state = Board.state
 
 let width, height, message_height = (700, 600, 35)
 let cell_width, cell_height = (width / 7, height / 6)
-let my_blue, my_red, my_yellow = (0x2234C0, 0xD00010, 0xF0F010)
+let my_blue, my_red, my_yellow = (0x2234C0, 0xE03030, 0xF0F010)
+let my_dark_red, my_dark_yellow = (0xB03000, 0xD0D060)
 
-let display_board board =
+let display_board board coor =
   (* clear_graph (); *)
   set_color my_blue;
   fill_rect 0 0 width height;
@@ -17,14 +18,20 @@ let display_board board =
       let x = col * cell_width in
       let y = (5 - row) * cell_height in
       let piece = List.nth (List.nth board_list row) col in
+      (if (row, col) = coor then set_color black
+       else
+         match piece with
+         | 'X' -> set_color my_dark_red
+         | 'O' -> set_color my_dark_yellow
+         | _ -> set_color white);
+      (* let rad = cell_width / (if (x, y) = coor then 4 else 3) in *)
+      fill_circle (x + (cell_width / 2)) (y + (cell_height / 2)) (cell_width / 3);
       (match piece with
       | 'X' -> set_color my_red
       | 'O' -> set_color my_yellow
       | _ -> set_color white);
-      fill_circle
-        (x + (cell_width / 2))
-        (y + (cell_height / 2))
-        (min cell_width cell_height / 3)
+      (* let rad = cell_width / (if (x, y) = coor then 4 else 3) in *)
+      fill_circle (x + (cell_width / 2)) (y + (cell_height / 2)) (cell_width / 4)
     done
   done
 
@@ -69,7 +76,7 @@ let rec get_input ?message (board, turn) =
 
   let status = wait_next_event [ Button_down ] in
   try
-    let move = (status.mouse_x / cell_width) in
+    let move = status.mouse_x / cell_width in
     let _ = Board.find_move board move in
     move
   with x ->
@@ -83,7 +90,6 @@ let rec get_input ?message (board, turn) =
         | _ -> " legal move")
 
 let rec loop (board, turn) is_pvp =
-  display_board board;
   let move =
     if (not is_pvp) && turn = 2 then Ai.which_move board
     else get_input (board, turn)
@@ -93,17 +99,18 @@ let rec loop (board, turn) is_pvp =
     try Board.play_move (board, turn) move with Board.BadMove -> (board, turn)
   in
   (* print_endline (Board.string_of_board new_board); *)
+  display_board new_board (Board.find_move board move);
   match Board.get_state new_board (Board.find_move board move) with
   | Board.Ongoing -> loop (new_board, new_turn) is_pvp
   | x ->
-      display_board new_board;
       display_message (message_of_state x) ~state:x;
       ignore (read_key ())
 
 let play is_pvp =
   open_graph (Printf.sprintf " %dx%d" width (height + message_height));
   set_window_title "Connect 4";
+  display_board Board.empty (-1, -1);
   (* try *)
-    let _ = loop (Board.empty, 1) is_pvp in
-    ()
-  (* with _ -> print_endline "Game Closed" *)
+  let _ = loop (Board.empty, 1) is_pvp in
+  ()
+(* with _ -> print_endline "Game Closed" *)
