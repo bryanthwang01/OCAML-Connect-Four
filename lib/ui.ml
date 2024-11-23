@@ -69,7 +69,7 @@ let rec get_input ?message (board, turn) =
 
   let status = wait_next_event [ Button_down ] in
   try
-    let move = (status.mouse_x / cell_width) + 1 in
+    let move = (status.mouse_x / cell_width) in
     let _ = Board.find_move board move in
     move
   with x ->
@@ -82,20 +82,28 @@ let rec get_input ?message (board, turn) =
         | Board.BadMove -> " (non-filled) column's number"
         | _ -> " legal move")
 
-let rec loop (board, turn) =
+let rec loop (board, turn) is_pvp =
   display_board board;
-  let move = get_input (board, turn) in
+  let move =
+    if (not is_pvp) && turn = 2 then Ai.which_move board
+    else get_input (board, turn)
+  in
+  (* print_endline (string_of_int move); *)
   let new_board, new_turn =
     try Board.play_move (board, turn) move with Board.BadMove -> (board, turn)
   in
+  (* print_endline (Board.string_of_board new_board); *)
   match Board.get_state new_board (Board.find_move board move) with
-  | Board.Ongoing -> loop (new_board, new_turn)
+  | Board.Ongoing -> loop (new_board, new_turn) is_pvp
   | x ->
       display_board new_board;
       display_message (message_of_state x) ~state:x;
       ignore (read_key ())
 
-let play () =
+let play is_pvp =
   open_graph (Printf.sprintf " %dx%d" width (height + message_height));
   set_window_title "Connect 4";
-  try loop (Board.empty, 1) with _ -> print_endline "Game Closed"
+  (* try *)
+    let _ = loop (Board.empty, 1) is_pvp in
+    ()
+  (* with _ -> print_endline "Game Closed" *)
