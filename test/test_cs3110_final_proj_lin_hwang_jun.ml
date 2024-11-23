@@ -3,7 +3,6 @@ open Cs3110_final_proj_lin_hwang_jun
 open Csv
 
 module TestFuncs = struct
-
   (** [test name desc func input output ~printer:printer] constructs a generic
       test case.
       @param [name] is the name of function being tested.

@@ -98,4 +98,4 @@ let rec loop (board, turn) =
 let play () =
   open_graph (Printf.sprintf " %dx%d" width (height + message_height));
   set_window_title "Connect 4";
-  loop (Board.empty, 1)
+  try loop (Board.empty, 1) with _ -> print_endline "Game Closed"
