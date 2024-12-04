@@ -1,4 +1,4 @@
-open Graphics
+(* open Graphics
 
 type t = Board.t
 type state = Board.state
@@ -114,3 +114,4 @@ let play is_pvp =
   let _ = loop (Board.empty, 1) is_pvp in
   ()
 (* with _ -> print_endline "Game Closed" *)
+*)

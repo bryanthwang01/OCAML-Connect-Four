@@ -101,60 +101,16 @@ module BoardTester = struct
       ]
 end
 
-(* let sample_board : Connect4Board.t = [ [ ' '; ' '; ' '; ' '; ' '; ' '; ' ' ];
-   [ ' '; ' '; ' '; ' '; ' '; ' '; ' ' ]; [ ' '; ' '; 'X'; ' '; ' '; ' '; ' ' ];
-   [ ' '; 'O'; 'X'; ' '; ' '; ' '; ' ' ]; [ 'O'; 'X'; 'O'; ' '; ' '; ' '; ' ' ];
-   [ 'X'; 'O'; 'X'; 'O'; ' '; ' '; ' ' ]; ]
-
-   let test_string_of_board _ = let expected_output = " | | | | | |
-   \n---------------------------\n" ^ " | | | | | |
-   \n---------------------------\n" ^ " | | X | | | |
-   \n---------------------------\n" ^ " | O | X | | | |
-   \n---------------------------\n" ^ "O | X | O | | | |
-   \n---------------------------\n" ^ "X | O | X | O | | | " in let output =
-   string_of_board sample_board in print_endline "Expected:"; print_endline
-   expected_output; print_endline "Actual:"; print_endline output; assert_equal
-   expected_output output
-
-   (* yuh *) let test_play_move _ = let expected_board = [ [ ' '; ' '; ' '; ' ';
-   ' '; ' '; ' ' ]; [ ' '; ' '; ' '; ' '; ' '; ' '; ' ' ]; [ ' '; 'X'; 'X'; ' ';
-   ' '; ' '; ' ' ]; [ ' '; 'O'; 'X'; ' '; ' '; ' '; ' ' ]; [ 'O'; 'X'; 'O'; ' ';
-   ' '; ' '; ' ' ]; [ 'X'; 'O'; 'X'; 'O'; ' '; ' '; ' ' ]; ] in let board,
-   next_turn = play_move (sample_board, 1) 2 in print_endline "testing
-   play_move_stack"; print_endline "Expected board:"; print_endline
-   (string_of_board expected_board); print_endline "Actual board:";
-   print_endline (string_of_board board); assert_equal (string_of_board
-   expected_board) (string_of_board board); assert_equal 2 next_turn
-
-   let test_play_move_invalid_column_low _ = print_endline "Expected: BadMove
-   exception"; assert_raises BadMove (fun () -> play_move (sample_board, 1) 0)
-
-   let test_play_move_invalid_column_high _ = print_endline "Expected: BadMove
-   exception"; assert_raises BadMove (fun () -> play_move (sample_board, 1)
-   8) *)
-(* yuh *)
-
-(* module BoardTester = BoardTester *)
-
-(* let suite = "TEST SUITE" >::: List.flatten [ BoardTester.tests ] *)
-(* let () = run_test_tt_main suite *)
-
 (* Test: Full Column Move (Invalid Move) *)
 let test_full_column_move _ =
   let board =
     let b = Board.empty in
     let b = fst (Board.play_move (b, 1) 0) in
-    (* Player 1 places a piece in column 0 *)
     let b = fst (Board.play_move (b, 2) 0) in
-    (* Player 2 places a piece in column 0 *)
     let b = fst (Board.play_move (b, 1) 0) in
-    (* Player 1 places a piece in column 0 *)
     let b = fst (Board.play_move (b, 2) 0) in
-    (* Player 2 places a piece in column 0 *)
     let b = fst (Board.play_move (b, 1) 0) in
-    (* Player 1 places a piece in column 0 *)
     let b = fst (Board.play_move (b, 2) 0) in
-    (* Player 2 places a piece in column 0 *)
     b
   in
   (* Try to insert a move into the full column 0 — should raise BadMove *)
@@ -163,50 +119,21 @@ let test_full_column_move _ =
 (* Test: Draw Condition (Board is Full, No Winner) *)
 let test_draw_condition _ =
   let draw_board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 4) in
-    let b = fst (Board.play_move (b, 2) 5) in
-    let b = fst (Board.play_move (b, 1) 6) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 4) in
-    let b = fst (Board.play_move (b, 2) 5) in
-    let b = fst (Board.play_move (b, 1) 6) in
-    let b = fst (Board.play_move (b, 2) 0) in
-    let b = fst (Board.play_move (b, 1) 1) in
-    let b = fst (Board.play_move (b, 2) 2) in
-    let b = fst (Board.play_move (b, 1) 3) in
-    let b = fst (Board.play_move (b, 2) 4) in
-    let b = fst (Board.play_move (b, 1) 5) in
-    let b = fst (Board.play_move (b, 2) 6) in
-    let b = fst (Board.play_move (b, 2) 0) in
-    let b = fst (Board.play_move (b, 1) 1) in
-    let b = fst (Board.play_move (b, 2) 2) in
-    let b = fst (Board.play_move (b, 1) 3) in
-    let b = fst (Board.play_move (b, 2) 4) in
-    let b = fst (Board.play_move (b, 1) 5) in
-    let b = fst (Board.play_move (b, 2) 6) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 4) in
-    let b = fst (Board.play_move (b, 2) 5) in
-    let b = fst (Board.play_move (b, 1) 6) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 4) in
-    let b = fst (Board.play_move (b, 2) 5) in
-    let b = fst (Board.play_move (b, 1) 6) in
-    b
+    let rec helper curr_board_player moves_lst =
+      match moves_lst with
+      | [] -> curr_board_player
+      | h :: t -> helper (Board.play_move curr_board_player h) t
+    in
+    let moves_lst =
+      let rec helper i =
+        if i < 18 then (i / 6) :: helper (i + 1)
+        else if i < 35 then ((i / 6) + 1) :: helper (i + 1)
+        else if i < 41 then 3 :: helper (i + 1)
+        else [ 6 ]
+      in
+      helper 0
+    in
+    helper (Board.empty, 1) moves_lst |> fst
   in
   (* Board is full with no winner, should return Draw *)
   (* print_endline (Board.string_of_board draw_board); *)
@@ -274,13 +201,9 @@ let test_consecutive_moves _ =
   let moves =
     [
       (board, 1, 0);
-      (* Player 1 moves to column 0 *)
       (fst (Board.play_move (board, 1) 0), 2, 1);
-      (* Player 2 moves to column 1 *)
       (fst (Board.play_move (board, 2) 1), 1, 2);
-      (* Player 1 moves to column 2 *)
-      (fst (Board.play_move (board, 1) 2), 2, 3)
-      (* Player 2 moves to column 3 *);
+      (fst (Board.play_move (board, 1) 2), 2, 3);
     ]
   in
   let final_board =
