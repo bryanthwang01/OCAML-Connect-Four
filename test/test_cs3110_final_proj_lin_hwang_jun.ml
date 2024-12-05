@@ -24,9 +24,17 @@ module TestFuncs = struct
           (tot @ [ (parse_meta_data a, Board.board_of_csv part) ], [])
         else (tot, part @ [ a ]))
       ([], []) (Csv.load path)
+
+  let string_of_int_list lst =
+    let rec helper = function
+      | [] -> ""
+      | [ h ] -> string_of_int h
+      | h :: t -> string_of_int h ^ "; " ^ helper t
+    in
+    let body = helper lst in
+    "[ " ^ body ^ " ]"
 end
 
-(*===============================================================*)
 (*===============================================================*)
 
 module BoardTester = struct
@@ -92,187 +100,251 @@ module BoardTester = struct
           (board, move) Board.BadMove)
       boards
 
+  let make_illegal_move_test moves_lst last_move =
+    let rec helper curr_board_player moves_lst =
+      match moves_lst with
+      | [] -> curr_board_player
+      | h :: t -> helper (Board.play_move curr_board_player h) t
+    in
+    let board = helper (Board.empty, 1) moves_lst in
+    (* print_endline (Board.string_of_board (fst board)); *)
+    TestFuncs.test_exception "illegal move test"
+      (TestFuncs.string_of_int_list moves_lst)
+      (fun (bp, m) -> Board.play_move bp m)
+      (board, last_move) Board.BadMove
+
+  let make_full_column_move_tests () =
+    let rec lst_of_length length i =
+      match length with
+      | 0 -> []
+      | _ -> i :: lst_of_length (length - 1) i
+    in
+
+    let moves_list_list =
+      [
+        (lst_of_length 6 0, 0);
+        ([ 0; 4; 1; 5; 2; 0; 0; 4; 1; 0; 5; 0; 0 ], 0);
+        ([ 5; 4; 5; 2; 5; 5; 3; 5; 5; 4; 6 ], 5);
+      ]
+    in
+    let rec helper = function
+      | [] -> []
+      | (moves_lst, last_move) :: t ->
+          make_illegal_move_test moves_lst last_move :: helper t
+    in
+
+    helper moves_list_list
+
+  let make_out_of_bounds_move_tests () =
+    let moves_list_list =
+      [ ([], -1); ([ 6; 2; 5 ], -1); ([], -1000); ([ 0; 4; 6 ], 7) ]
+    in
+    List.map
+      (fun (moves_lst, last_move) -> make_illegal_move_test moves_lst last_move)
+      moves_list_list
+
+  let make_four_connected_tests () =
+    let vertical_tests = [] in
+    let horizontal_tests = [] in
+    []
+
   let tests =
     List.flatten
       [
         make_is_done_tests "test_data/is_done.csv";
         make_find_move_tests "test_data/find_move.csv";
         make_find_move_raises_tests "test_data/find_move_raises.csv";
+        make_full_column_move_tests ();
+        make_out_of_bounds_move_tests ();
       ]
 end
 
-(* Test: Full Column Move (Invalid Move) *)
-let test_full_column_move _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 0) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 0) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 0) in
-    b
-  in
-  (* Try to insert a move into the full column 0 — should raise BadMove *)
-  assert_raises Board.BadMove (fun () -> fst (Board.play_move (board, 1) 0))
+(*===============================================================*)
 
-(* Test: Draw Condition (Board is Full, No Winner) *)
-let test_draw_condition _ =
-  let draw_board =
-    let rec helper curr_board_player moves_lst =
-      match moves_lst with
-      | [] -> curr_board_player
-      | h :: t -> helper (Board.play_move curr_board_player h) t
+module ETester = struct
+  (* Test: Full Column Move (Invalid Move) *)
+  let test_full_column_move _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 0) in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 0) in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 0) in
+      b
     in
-    let moves_lst =
-      let rec helper i =
-        if i < 18 then (i / 6) :: helper (i + 1)
-        else if i < 35 then ((i / 6) + 1) :: helper (i + 1)
-        else if i < 41 then 3 :: helper (i + 1)
-        else [ 6 ]
+    (* Try to insert a move into the full column 0 — should raise BadMove *)
+    assert_raises Board.BadMove (fun () -> fst (Board.play_move (board, 1) 0))
+
+  (* Test: Draw Condition (Board is Full, No Winner) *)
+  let test_draw_condition _ =
+    let draw_board =
+      let rec helper curr_board_player moves_lst =
+        match moves_lst with
+        | [] -> curr_board_player
+        | h :: t -> helper (Board.play_move curr_board_player h) t
       in
-      helper 0
+      let moves_lst =
+        let rec helper i =
+          if i < 18 then (i / 6) :: helper (i + 1)
+          else if i < 35 then ((i / 6) + 1) :: helper (i + 1)
+          else if i < 41 then 3 :: helper (i + 1)
+          else [ 6 ]
+        in
+        helper 0
+      in
+      helper (Board.empty, 1) moves_lst |> fst
     in
-    helper (Board.empty, 1) moves_lst |> fst
-  in
-  (* Board is full with no winner, should return Draw *)
-  (* print_endline (Board.string_of_board draw_board); *)
-  assert_equal Board.Draw (Board.get_state draw_board (5, 5))
+    (* Board is full with no winner, should return Draw *)
+    (* print_endline (Board.string_of_board draw_board); *)
+    assert_equal Board.Draw (Board.get_state draw_board (5, 5))
 
-(* Test: Game In Progress (Not Full and No Winner) *)
-let test_game_in_progress _ =
-  let in_progress_board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    b
-  in
-  (* Game should still be ongoing *)
-  assert_equal Board.Ongoing (Board.get_state in_progress_board (2, 2))
+  (* Test: Game In Progress (Not Full and No Winner) *)
+  let test_game_in_progress _ =
+    let in_progress_board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 1) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      b
+    in
+    (* Game should still be ongoing *)
+    assert_equal Board.Ongoing (Board.get_state in_progress_board (2, 2))
 
-(* Test: Correct Winner (Horizontal Win for Player 1) *)
-let test_correct_winner_horizontal _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 1) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 1) 3) in
-    b
-  in
-  (* Debug output *)
-  (* print_endline (Board.string_of_board board); *)
-  assert_equal Board.Win_1 (Board.get_state board (5, 3))
+  (* Test: Correct Winner (Horizontal Win for Player 1) *)
+  let test_correct_winner_horizontal _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 1) 1) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      let b = fst (Board.play_move (b, 1) 3) in
+      b
+    in
+    (* Debug output *)
+    (* print_endline (Board.string_of_board board); *)
+    assert_equal Board.Win_1 (Board.get_state board (5, 3))
 
-(* Test: Correct Winner (Vertical Win for Player 2) *)
-let test_correct_winner_vertical _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 1) 0) in
-    b
-  in
-  (* print_endline (Board.string_of_board board); *)
-  (* Debug output *)
-  assert_equal Board.Win_1 (Board.get_state board (4, 0))
+  (* Test: Correct Winner (Vertical Win for Player 2) *)
+  let test_correct_winner_vertical _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 1) 0) in
+      b
+    in
+    (* print_endline (Board.string_of_board board); *)
+    (* Debug output *)
+    assert_equal Board.Win_1 (Board.get_state board (4, 0))
 
-(* Test: Board Representation (Printing Board) *)
-let test_print_board _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    b
-  in
-  (* Print the board to see if it looks correct *)
-  let board_str = Board.string_of_board board in
-  print_endline board_str;
-  (* Ensure the string representation of the board is valid, just check that
-     it's non-empty. *)
-  assert_bool "Board string should not be empty" (board_str <> "")
+  (* Test: Board Representation (Printing Board) *)
+  let test_print_board _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 1) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      b
+    in
+    (* Print the board to see if it looks correct *)
+    let board_str = Board.string_of_board board in
+    (* print_endline board_str; *)
+    (* Ensure the string representation of the board is valid, just check that
+       it's non-empty. *)
+    assert_bool "Board string should not be empty" (board_str <> "")
 
-(* Test: Multiple Consecutive Moves *)
-let test_consecutive_moves _ =
-  let board = Board.empty in
-  let moves =
+  (* Test: Multiple Consecutive Moves *)
+  let test_consecutive_moves _ =
+    let board = Board.empty in
+    let moves =
+      [
+        (board, 1, 0);
+        (fst (Board.play_move (board, 1) 0), 2, 1);
+        (fst (Board.play_move (board, 2) 1), 1, 2);
+        (fst (Board.play_move (board, 1) 2), 2, 3);
+      ]
+    in
+    let final_board =
+      List.fold_left
+        (fun acc (b, p, c) -> fst (Board.play_move (b, p) c))
+        board moves
+    in
+    (* Ensure the game board has had 4 valid moves made *)
+    assert_equal (Board.get_state final_board (0, 3)) Board.Ongoing
+
+  (* Test: Winning with Diagonal (Bottom-Left to Top-Right) *)
+  let test_diagonal_win_bl_tr _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 1) in
+      let b = fst (Board.play_move (b, 1) 1) in
+      let b = fst (Board.play_move (b, 2) 2) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      let b = fst (Board.play_move (b, 2) 3) in
+      let b = fst (Board.play_move (b, 1) 3) in
+      let b = fst (Board.play_move (b, 2) 3) in
+      let b = fst (Board.play_move (b, 1) 3) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      b
+    in
+    (* Player 1 wins with a diagonal from bottom-left to top-right *)
+    (* print_endline (Board.string_of_board board); *)
+    assert_equal Board.Win_1 (Board.get_state board (2, 3))
+
+  (* Test: Invalid Move (Column out of range) *)
+  let test_invalid_column_range _ =
+    let board = Board.empty in
+    (* Try to insert a move in an invalid column (e.g., column -1) *)
+    assert_raises Board.BadMove (fun () ->
+        fst (Board.play_move (board, 1) (-1)))
+
+  (* Test: Invalid Move (Column out of range 7) *)
+  let test_invalid_column_range_7 _ =
+    let board = Board.empty in
+    (* Try to insert a move in an invalid column (e.g., column 7) *)
+    assert_raises Board.BadMove (fun () -> fst (Board.play_move (board, 1) 7))
+
+  (* Test: Check Board Conversion to List *)
+  let test_board_to_list _ =
+    let board =
+      let b = Board.empty in
+      let b = fst (Board.play_move (b, 1) 0) in
+      let b = fst (Board.play_move (b, 2) 1) in
+      let b = fst (Board.play_move (b, 1) 2) in
+      b
+    in
+    let board_list = Board.to_list board in
+    (* Ensure the board is represented as a 6x7 list of lists *)
+    assert_equal (List.length board_list) 6;
+    assert_equal (List.length (List.hd board_list)) 7
+
+  let tests =
     [
-      (board, 1, 0);
-      (fst (Board.play_move (board, 1) 0), 2, 1);
-      (fst (Board.play_move (board, 2) 1), 1, 2);
-      (fst (Board.play_move (board, 1) 2), 2, 3);
+      "test_full_column_move" >:: test_full_column_move;
+      "test_draw_condition" >:: test_draw_condition;
+      "test_game_in_progress" >:: test_game_in_progress;
+      "test_correct_winner_horizontal" >:: test_correct_winner_horizontal;
+      "test_correct_winner_vertical" >:: test_correct_winner_vertical;
+      (* "test_print_board" >:: test_print_board; *)
+      "test_consecutive_moves" >:: test_consecutive_moves;
+      "test_diagonal_win_bl_tr" >:: test_diagonal_win_bl_tr;
+      "test_invalid_column_range" >:: test_invalid_column_range;
+      "test_invalid_column_range_7" >:: test_invalid_column_range_7;
+      "test_board_to_list" >:: test_board_to_list;
     ]
-  in
-  let final_board =
-    List.fold_left
-      (fun acc (b, p, c) -> fst (Board.play_move (b, p) c))
-      board moves
-  in
-  (* Ensure the game board has had 4 valid moves made *)
-  assert_equal (Board.get_state final_board (0, 3)) Board.Ongoing
+end
 
-(* Test: Winning with Diagonal (Bottom-Left to Top-Right) *)
-let test_diagonal_win_bl_tr _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 1) in
-    let b = fst (Board.play_move (b, 2) 2) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 3) in
-    let b = fst (Board.play_move (b, 2) 3) in
-    let b = fst (Board.play_move (b, 1) 3) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    b
-  in
-  (* Player 1 wins with a diagonal from bottom-left to top-right *)
-  (* print_endline (Board.string_of_board board); *)
-  assert_equal Board.Win_1 (Board.get_state board (2, 3))
+(*===============================================================*)
 
-(* Test: Invalid Move (Column out of range) *)
-let test_invalid_column_range _ =
-  let board = Board.empty in
-  (* Try to insert a move in an invalid column (e.g., column -1) *)
-  assert_raises Board.BadMove (fun () -> fst (Board.play_move (board, 1) (-1)))
+module AiTester = struct
+  let tests = []
+end
 
-(* Test: Invalid Move (Column out of range 7) *)
-let test_invalid_column_range_7 _ =
-  let board = Board.empty in
-  (* Try to insert a move in an invalid column (e.g., column 7) *)
-  assert_raises Board.BadMove (fun () -> fst (Board.play_move (board, 1) 7))
-
-(* Test: Check Board Conversion to List *)
-let test_board_to_list _ =
-  let board =
-    let b = Board.empty in
-    let b = fst (Board.play_move (b, 1) 0) in
-    let b = fst (Board.play_move (b, 2) 1) in
-    let b = fst (Board.play_move (b, 1) 2) in
-    b
-  in
-  let board_list = Board.to_list board in
-  (* Ensure the board is represented as a 6x7 list of lists *)
-  assert_equal (List.length board_list) 6;
-  assert_equal (List.length (List.hd board_list)) 7
-
-let tests =
-  [
-    "test_full_column_move" >:: test_full_column_move;
-    "test_draw_condition" >:: test_draw_condition;
-    "test_game_in_progress" >:: test_game_in_progress;
-    "test_correct_winner_horizontal" >:: test_correct_winner_horizontal;
-    "test_correct_winner_vertical" >:: test_correct_winner_vertical;
-    (* "test_print_board" >:: test_print_board; *)
-    "test_consecutive_moves" >:: test_consecutive_moves;
-    "test_diagonal_win_bl_tr" >:: test_diagonal_win_bl_tr;
-    "test_invalid_column_range" >:: test_invalid_column_range;
-    "test_invalid_column_range_7" >:: test_invalid_column_range_7;
-    "test_board_to_list" >:: test_board_to_list;
-  ]
-
-let () = run_test_tt_main ("Board Tests" >::: tests)
+let () =
+  run_test_tt_main
+    ("TEST SUITE"
+    >::: List.flatten [ BoardTester.tests; AiTester.tests; ETester.tests ])

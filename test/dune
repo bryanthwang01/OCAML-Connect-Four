@@ -1,4 +1,7 @@
 (test
  (name test_cs3110_final_proj_lin_hwang_jun)
  (libraries ounit2 cs3110_final_proj_lin_hwang_jun csv)
- (deps (glob_files_rec test_data/*)))
+ (instrumentation
+  (backend bisect_ppx))
+ (deps
+  (glob_files_rec test_data/*)))

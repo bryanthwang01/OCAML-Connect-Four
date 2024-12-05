@@ -2,8 +2,8 @@ type t
 (** [t] is the type of a Connect 4 Board *)
 
 exception BadMove
-(** Raised when an operation cannot be performed because a move is not a
-    number 1 through 7 or if the column to be played in is full. *)
+(** Raised when an operation cannot be performed because a move is not a number
+    1 through 7 or if the column to be played in is full. *)
 
 val empty : t
 (** [empty] is an empty board. *)
@@ -16,15 +16,13 @@ val string_of_board : t -> string
     configuration. *)
 
 val find_move : t -> int -> int * int
-(** [find_move board col] is the pair [(row, col)] where a piece could be
-    placed *)
+(** [find_move board col] is the pair [(row, col)] where a piece could be placed *)
 
 val play_move : t * int -> int -> t * int
 (** [play_move (board, turn) move] is a pair [(new_board, new_turn)] where
     [new_board] is a new board where a piece has been placed in column [move],
-    and [new_turn] is either [1] or [2] designating which player's turn is
-    next. Raises [BadMove] on illegal moves. Requires [move] to be legal in
-    [board] *)
+    and [new_turn] is either [1] or [2] designating which player's turn is next.
+    Raises [BadMove] on illegal moves. Requires [move] to be legal in [board] *)
 
 type state =
   | Win_1
