@@ -143,10 +143,112 @@ module BoardTester = struct
       (fun (moves_lst, last_move) -> make_illegal_move_test moves_lst last_move)
       moves_list_list
 
+  let rec make_moves curr_board moves_lst =
+    match moves_lst with
+    | [] -> curr_board
+    | h :: t -> make_moves (Board.play_move curr_board h) t
+
+  let make_vertical_four_tests (moves_list, last_move, who_wins) =
+    let board = make_moves (Board.empty, 1) moves_list in
+    (* print_endline (Board.string_of_board (fst board)); *)
+    TestFuncs.test "vertical four test"
+      (TestFuncs.string_of_int_list moves_list)
+      (fun (board_n_player, move) ->
+        Board.get_state
+          (fst (Board.play_move board_n_player move))
+          (Board.find_move (fst board_n_player) move))
+      (board, last_move)
+      (match who_wins with
+      | 1 -> Board.Win_1
+      | 2 -> Board.Win_2
+      | _ -> failwith "Invalid test case")
+
+  let make_horizontal_four_tests (moves_list, last_move, who_wins) =
+    let board = make_moves (Board.empty, 1) moves_list in
+    (* print_endline (Board.string_of_board (fst board)); *)
+    let function_to_test (bp, m) =
+      Board.get_state
+        (fst (Board.play_move board m))
+        (Board.find_move (fst board) m)
+    in
+    TestFuncs.test "horizontal four test"
+      (TestFuncs.string_of_int_list moves_list)
+      function_to_test (board, last_move)
+      (match who_wins with
+      | 1 -> Board.Win_1
+      | 2 -> Board.Win_2
+      | _ -> failwith "Invalid test case")
+
+  let make_front_diagonal_four_tests (moves_list, last_move, who_wins) =
+    let board = make_moves (Board.empty, 1) moves_list in
+    (* print_endline (Board.string_of_board (fst board)); *)
+    let function_to_test (bp, m) =
+      Board.get_state
+        (fst (Board.play_move board m))
+        (Board.find_move (fst board) m)
+    in
+    TestFuncs.test "front diagonal four test"
+      (TestFuncs.string_of_int_list moves_list)
+      function_to_test (board, last_move)
+      (match who_wins with
+      | 1 -> Board.Win_1
+      | 2 -> Board.Win_2
+      | _ -> failwith "Invalid test case")
+
+  let make_backs_diagonal_four_tests (moves_list, last_move, who_wins) =
+    let board = make_moves (Board.empty, 1) moves_list in
+    (* print_endline (Board.string_of_board (fst board)); *)
+    TestFuncs.test "back diagonal test"
+      (TestFuncs.string_of_int_list moves_list)
+      (fun (bp, m) ->
+        Board.get_state
+          (fst (Board.play_move board m))
+          (Board.find_move (fst board) m))
+      (board, last_move)
+      (match who_wins with
+      | 1 -> Board.Win_1
+      | 2 -> Board.Win_2
+      | _ -> failwith "Invalid test case")
+
   let make_four_connected_tests () =
-    let vertical_tests = [] in
-    let horizontal_tests = [] in
-    []
+    let vertical_tests =
+      [
+        ([ 1; 2; 3; 4; 2; 3; 4; 4; 3; 2 ], 4, 1);
+        ([ 6; 1; 2; 3; 4; 2; 3; 4; 4; 3; 2 ], 4, 2);
+        (* ([ 1; 2; 3; 4; 2; 3; 4; 4; 3; 4 ], 2, 1); *)
+      ]
+    in
+    let horizontal_tests =
+      [
+        ([ 0; 0; 1; 1; 2; 2; 5; 3; 5 ], 3, 2);
+        ([ 0; 1; 2; 3; 4; 1; 1; 2; 2; 3; 4 ], 0, 2);
+        ([ 6; 0; 0; 1; 1; 2; 2; 5; 3; 5 ], 3, 1);
+        ([ 6; 0; 1; 2; 3; 4; 1; 1; 2; 2; 3; 4 ], 0, 1);
+      ]
+    in
+    let front_diagonal =
+      [
+        ([ 1; 2; 3; 4; 2; 3; 4; 4; 3; 2 ], 4, 1);
+        ([ 4; 3; 2; 4; 3; 4; 1; 0; 2; 0; 3; 6 ], 4, 1);
+      ]
+    in
+    let backs_diagonal =
+      [
+        ([ 5; 4; 3; 2; 4; 3; 2; 2; 3; 4 ], 2, 1);
+        ([ 2; 3; 4; 2; 3; 2; 5; 6; 4; 6; 3; 0 ], 2, 1);
+      ]
+    in
+    List.flatten
+      [
+        List.map (fun case -> make_vertical_four_tests case) vertical_tests;
+        List.map (fun case -> make_horizontal_four_tests case) horizontal_tests;
+        List.map
+          (fun case -> make_front_diagonal_four_tests case)
+          front_diagonal;
+        List.map
+          (fun case -> make_backs_diagonal_four_tests case)
+          backs_diagonal;
+      ]
 
   let tests =
     List.flatten
@@ -156,6 +258,7 @@ module BoardTester = struct
         make_find_move_raises_tests "test_data/find_move_raises.csv";
         make_full_column_move_tests ();
         make_out_of_bounds_move_tests ();
+        make_four_connected_tests ();
       ]
 end
 
