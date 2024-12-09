@@ -145,16 +145,82 @@ let rec get_move_input ?message (board, turn) =
         | Board.BadMove -> "click on a (non-filled) column"
         | _ -> "make a legal move")
 
+let button_width = 200
+let button_height = 50
+let window_width = 700
+let window_height = 600
+let title_colors = [ 0xFF5733; 0xFF8D1A; 0xFFC300; 0xDAF7A6; 0x33FF57 ]
+let button_background = 0x282828
+let button_text_color = 0xFFFFFF
+let background_color = 0x121212
+
+let draw_ascii_title () =
+  let title =
+    [
+      "                                    __     __ __    ";
+      "  _________  ____  ____  ___  _____/ /_   / // /   ";
+      " / ___/ __ \\/ __ \\/ __ \\/ _ \\/ ___/ __/  / // /_   ";
+      "/ /__/ /_/ / / / / / / /  __/ /__/ /_   /__  __/   ";
+      "\\___/\\____/_/ /_/_/ /_/\\___/\\___/\\__/     /_/      ";
+    ]
+  in
+  let start_x = 200 in
+  let start_y = 500 in
+  let y = ref start_y in
+  List.iteri
+    (fun i line ->
+      set_color (List.nth title_colors (i mod List.length title_colors));
+      moveto start_x !y;
+      draw_string line;
+      y := !y - 12)
+    title
+
+let draw_button x y label =
+  set_color button_background;
+  fill_rect x y button_width button_height;
+  set_color button_text_color;
+  moveto (x + 20) (y + 15);
+  draw_string label
+
+let welcome_screen () =
+  open_graph (Printf.sprintf " %dx%d" window_width window_height);
+  set_window_title "Connect 4";
+  set_color background_color;
+  fill_rect 0 0 window_width window_height;
+  draw_ascii_title ();
+  draw_button 250 300 "Player vs Player";
+  draw_button 250 200 "Player vs AI";
+
+  let rec wait_for_choice () =
+    let status = wait_next_event [ Button_down ] in
+    if
+      status.mouse_x >= 250
+      && status.mouse_x <= 250 + button_width
+      && status.mouse_y >= 300
+      && status.mouse_y <= 300 + button_height
+    then (
+      close_graph ();
+      true)
+    else if
+      status.mouse_x >= 250
+      && status.mouse_x <= 250 + button_width
+      && status.mouse_y >= 200
+      && status.mouse_y <= 200 + button_height
+    then (
+      close_graph ();
+      false)
+    else wait_for_choice ()
+  in
+  wait_for_choice ()
+
 let rec loop (board, turn) is_pvp =
   let move =
     if (not is_pvp) && turn = 2 then Ai.which_move board
     else get_move_input (board, turn)
   in
-  (* print_endline (string_of_int move); *)
   let new_board, new_turn =
     try Board.play_move (board, turn) move with Board.BadMove -> (board, turn)
   in
-  (* print_endline (Board.string_of_board new_board); *)
   display_board new_board (Board.find_move board move);
   match Board.get_state new_board (Board.find_move board move) with
   | Board.Ongoing -> loop (new_board, new_turn) is_pvp
@@ -173,4 +239,6 @@ let play is_pvp =
     ()
   with _ -> print_endline "Game Closed"
 
-let () = play false
+let () =
+  let is_pvp = welcome_screen () in
+  play is_pvp
