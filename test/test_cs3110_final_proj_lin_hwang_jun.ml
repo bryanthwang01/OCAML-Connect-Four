@@ -444,7 +444,96 @@ end
 (*===============================================================*)
 
 module AiTester = struct
-  let tests = []
+  let make_max_valuation_index_test test_arr expected =
+    TestFuncs.test "AiTester" "max_valuation_index" Ai.max_valuation_index
+      test_arr expected
+
+  let make_max_valuation_index_tests () =
+    let test_cases =
+      [
+        ([| 1; 5; 3; 7; 6; 5; 3 |], (3, 7));
+        ([| 0; 0; 0; 0; 0; 0; 0 |], (3, 0));
+        ([| 0; 1; 0; 0; 2; 0; 0 |], (4, 2));
+        ([| 0; 0; 1; 0; 0; 1; 0 |], (2, 1));
+      ]
+    in
+    let rec make_max_valuation_index_tests_list cases =
+      match cases with
+      | [] -> []
+      | h :: t -> (
+          match h with
+          | case_arr, case_expected ->
+              make_max_valuation_index_test case_arr case_expected
+              :: make_max_valuation_index_tests_list t)
+    in
+    make_max_valuation_index_tests_list test_cases
+
+  let make_max_valuation_index_length_test test_array =
+    TestFuncs.test_exception "AiTester"
+      "max_valuation_index_length must have input array of length 7"
+      Ai.max_valuation_index test_array Ai.InvalidValuationArray
+
+  let make_max_valuation_index_length_tests () =
+    let test_cases =
+      [
+        [| 1; 5; 3; 7; 6; 5 |];
+        [| 4; 5; 1000; -400; 3; 6; 1; 2; 3; 4 |];
+        [| 0 |];
+      ]
+    in
+    let rec make_max_valuation_index_length_tests_list cases =
+      match cases with
+      | [] -> []
+      | case_arr :: other_cases ->
+          make_max_valuation_index_length_test case_arr
+          :: make_max_valuation_index_length_tests_list other_cases
+    in
+    make_max_valuation_index_length_tests_list test_cases
+
+  let make_string_of_int_array_test test_arr expected =
+    TestFuncs.test "AiTester" "string_of_int_array" Ai.string_of_int_array
+      test_arr expected
+
+  let make_string_of_int_array_tests () =
+    let test_cases =
+      [
+        ([| 1; 5; 3; 7; 6; 5; 3 |], "1 5 3 7 6 5 3");
+        ([| 0; 1; 0; 0; 2; 0; 0 |], "0 1 0 0 2 0 0");
+        ([| 0; 0; 1; 0; 0; 1; 0 |], "0 0 1 0 0 1 0");
+      ]
+    in
+    List.map
+      (fun test_case ->
+        match test_case with
+        | case_arr, case_expected ->
+            make_string_of_int_array_test case_arr case_expected)
+      test_cases
+
+  let make_string_of_int_array_length_test test_array =
+    TestFuncs.test_exception "AiTester"
+      "string_of_int_array must have input array of length 7"
+      Ai.string_of_int_array test_array Ai.InvalidValuationArray
+
+  let make_string_of_int_array_length_tests () =
+    let test_cases =
+      [
+        [| 1; 5; 3; 7; 6; 5 |];
+        [| 4; 5; 1000; -400; 3; 6; 1; 2; 3; 4 |];
+        [| 0 |];
+      ]
+    in
+    List.map
+      (fun test_array -> make_string_of_int_array_length_test test_array)
+      test_cases
+
+  let tests =
+    List.flatten
+      [
+        make_max_valuation_index_tests ();
+        make_max_valuation_index_length_tests ();
+        make_string_of_int_array_tests ();
+        make_string_of_int_array_length_tests ();
+      ]
 end
 
 let () =

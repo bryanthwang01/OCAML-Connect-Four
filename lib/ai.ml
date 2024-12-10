@@ -1,9 +1,10 @@
 let states_explored = ref 0
 let max_depth = 6
 
-(** [max arr] is a pair [(index, value)] where [index] is the index of the
-    greatest element, which is [value]. Requires [Array.length arr = 7] *)
-let maxarr arr =
+exception InvalidValuationArray
+
+let max_valuation_index arr =
+  if Array.length arr <> 7 then raise InvalidValuationArray;
   let abs x = if x < 0 then -x else x in
   let best = ref (0, arr.(0)) in
   for i = 0 to Array.length arr - 1 do
@@ -14,9 +15,11 @@ let maxarr arr =
   !best
 
 let string_of_int_array arr =
+  if Array.length arr <> 7 then raise InvalidValuationArray;
   let res = ref "" in
   for i = 0 to Array.length arr - 1 do
-    res := !res ^ " " ^ string_of_int arr.(i)
+    if !res = "" then res := string_of_int arr.(i)
+    else res := !res ^ " " ^ string_of_int arr.(i)
   done;
   !res
 
@@ -57,7 +60,7 @@ let rec aux_alpha_beta (board, turn) depth alpha beta =
     if !new_alpha > beta then break := true
   done;
   if depth = 0 then print_endline (string_of_int_array valuations);
-  match maxarr valuations with
+  match max_valuation_index valuations with
   | move, value -> (move, -value)
 
 (** [aux (board, turn) depth] is a pair [(move, value)] *)
@@ -87,7 +90,7 @@ let rec aux (board, turn) depth =
            | Board.Ongoing -> failwith "impossible"
          else snd (aux (new_board, (turn mod 2) + 1) (depth + 1)))
   done;
-  match maxarr valuations with
+  match max_valuation_index valuations with
   | move, value -> (move, -value)
 
 let which_move board =
