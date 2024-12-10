@@ -10,3 +10,13 @@ val max_valuation_index : int array -> int * int
 
 val string_of_int_array : int array -> string
 (** [string_of_int_array arr] is a string representation of [arr]. *)
+
+val minimax : Board.t * int -> int * int
+(** [minimax (board, turn)] is a pair [(move, value)] where [move] is the
+    "best" move that the minimax complete search finds with valuation of
+    [value], using a hidden, predetermined depth (defined in the module) *)
+
+val minimax_alpha_beta : Board.t * int -> int * int
+(** [minimax_alpha_beta (board, turn)] is a pair [(move, value)] where
+    [move] is the "best" move that the minimax search with alpha beta pruning
+    finds with valuation of [value] *)

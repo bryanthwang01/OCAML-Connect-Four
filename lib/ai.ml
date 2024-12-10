@@ -25,7 +25,7 @@ let string_of_int_array arr =
 
 let value board = 0
 
-let rec aux_alpha_beta (board, turn) depth alpha beta =
+let rec minimax_alpha_beta_aux (board, turn) depth alpha beta =
   incr states_explored;
   let valuations = Array.make 7 (-1000) in
   let new_alpha = ref alpha in
@@ -52,19 +52,22 @@ let rec aux_alpha_beta (board, turn) depth alpha beta =
            | Board.Ongoing -> failwith "impossible"
          else
            snd
-             (aux_alpha_beta
+             (minimax_alpha_beta_aux
                 (new_board, (turn mod 2) + 1)
                 (depth + 1) (-beta) (- !new_alpha)));
       new_alpha :=
         if !new_alpha > valuations.(i) then !new_alpha else valuations.(i));
     if !new_alpha > beta then break := true
   done;
-  if depth = 0 then print_endline (string_of_int_array valuations);
+  if depth = -1 then print_endline (string_of_int_array valuations);
   match max_valuation_index valuations with
   | move, value -> (move, -value)
 
-(** [aux (board, turn) depth] is a pair [(move, value)] *)
-let rec aux (board, turn) depth =
+let minimax_alpha_beta (board, turn) =
+  states_explored := 0;
+  minimax_alpha_beta_aux (board, turn) 0 (-1000) 1000
+
+let rec minimax_aux (board, turn) depth =
   let valuations = Array.make 7 (-1000) in
   (* let new_alpha = ref alpha in *)
   let break = ref false in
@@ -86,14 +89,18 @@ let rec aux (board, turn) depth =
          else if new_state <> Ongoing then
            match new_state with
            | Board.Draw -> 0
-           | Board.Win_1 | Board.Win_2 -> 999
+           | Board.Win_1 | Board.Win_2 -> 999 - depth
            | Board.Ongoing -> failwith "impossible"
-         else snd (aux (new_board, (turn mod 2) + 1) (depth + 1)))
+         else snd (minimax_aux (new_board, (turn mod 2) + 1) (depth + 1)))
   done;
   match max_valuation_index valuations with
   | move, value -> (move, -value)
 
+let minimax (board, turn) =
+  states_explored := 0;
+  minimax_aux (board, turn) 0
+
 let which_move board =
-  let move_and_value_alpha_beta = aux_alpha_beta (board, 2) 0 (-1000) 1000 in
+  let move_and_value_alpha_beta = minimax_alpha_beta (board, 2) in
   print_endline (string_of_int !states_explored);
   fst move_and_value_alpha_beta

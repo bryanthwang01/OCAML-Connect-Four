@@ -526,6 +526,64 @@ module AiTester = struct
       (fun test_array -> make_string_of_int_array_length_test test_array)
       test_cases
 
+  let make_minimax_equals_alpha_beta_test (board, turn) =
+    (* print_endline (string_of_int (fst (Ai.minimax_alpha_beta (board, turn)))
+       ^ string_of_int (snd (Ai.minimax_alpha_beta (board, turn))));
+       print_endline (string_of_int (fst (Ai.minimax (board, turn))) ^
+       string_of_int (snd (Ai.minimax (board, turn)))); *)
+    "AiTester=>minimax and alpha beta pruning return the same value"
+    >:: fun _ ->
+    assert_equal
+      (Ai.minimax (board, turn))
+      (Ai.minimax_alpha_beta (board, turn))
+
+  let make_minimax_equals_alpha_beta_tests () =
+    let test_cases =
+      [
+        (* [ 3; 3; 4; 2; 3; 3; 4; 3; 5; 6; 4; 4; 5; 5; 6; 3; 2; 4; 5; 4; 5; 1;
+           1; 1; 1; ]; *)
+        [ 3; 3; 3; 3; 5; 2; 4; 6; 4; 3; 4; 4; 2; 3; 2; 2; 1; 2; 5 ];
+        (* [ 3; 0; 0; 3; 4 ]; *)
+      ]
+    in
+    List.map
+      (fun moves ->
+        let empty_board_turn = (Board.empty, 1) in
+        let board_turn =
+          List.fold_left
+            (fun acc a -> Board.play_move acc a)
+            empty_board_turn moves
+        in
+        (* board_turn |> fst |> Board.string_of_board |> print_endline; *)
+        make_minimax_equals_alpha_beta_test board_turn)
+      test_cases
+
+  let make_minimax_choice_test (board, turn) bad_move =
+    print_endline (string_of_int (fst (Ai.minimax_alpha_beta (board, turn))));
+    "AiTester=>minimax doesn't make *obviously* bad short term choices"
+    >:: fun _ -> assert (fst (Ai.minimax_alpha_beta (board, turn)) <> bad_move)
+
+  let make_minimax_choice_tests () =
+    let test_cases =
+      [
+        ([ 3; 0; 0; 3; 4 ], 3);
+        ([ 1; 1; 2; 2; 3; 3 ], 6);
+        ([ 1; 0; 2; 2; 3 ], 3);
+        ([ 0; 0; 1; 2; 6; 1; 1; 2 ], 3);
+      ]
+    in
+    List.map
+      (fun (moves, bad_move) ->
+        let empty_board_turn = (Board.empty, 1) in
+        let board_turn =
+          List.fold_left
+            (fun acc a -> Board.play_move acc a)
+            empty_board_turn moves
+        in
+        (* board_turn |> fst |> Board.string_of_board |> print_endline; *)
+        make_minimax_choice_test board_turn bad_move)
+      test_cases
+
   let tests =
     List.flatten
       [
@@ -533,10 +591,12 @@ module AiTester = struct
         make_max_valuation_index_length_tests ();
         make_string_of_int_array_tests ();
         make_string_of_int_array_length_tests ();
+        make_minimax_equals_alpha_beta_tests ();
+        make_minimax_choice_tests ();
       ]
 end
 
 let () =
   run_test_tt_main
     ("TEST SUITE"
-    >::: List.flatten [ BoardTester.tests; AiTester.tests; ETester.tests ])
+    >::: List.flatten [ BoardTester.tests; ETester.tests; AiTester.tests ])
