@@ -584,6 +584,46 @@ module AiTester = struct
         make_minimax_choice_test board_turn bad_move)
       test_cases
 
+  (* let make_hint_test (board, turn) expected =
+    TestFuncs.test "AiTester" "hint"
+      (fun (board, turn) -> Ai.hint board turn) (* Wrap hint to take a tuple *)
+      (board, turn) expected
+
+  let make_hint_tests () =
+    let test_cases =
+      [
+        (* Test Case 1: Avoid Opponent's Vertical Win *)
+        ([ 3; 3 ], 3);
+        (* Moves: Player 2 has 2 pieces in column 3. Player 1 should block in
+           column 3. *)
+
+        (* Test Case 2: Suggest a Blocking Move *)
+        ([ 0; 1; 0; 1; 0; 1 ], 3);
+        (* Moves: Player 2 has a horizontal threat. Player 1 should block in
+           column 3. *)
+
+        (* Test Case 3: Winning Move *)
+        ([ 0; 1; 0; 1; 0; 1; 3 ], 3);
+        (* Moves: Player 1 can win by playing in column 3. *)
+
+        (* Test Case 4: Full Column *)
+        ([ 0; 0; 0; 0; 0; 0 ], 1);
+        (* Column 0 is full. The function should suggest another safe column. *)
+      ]
+    in
+    List.map
+      (fun (moves, expected_safe_move) ->
+        let empty_board_turn = (Board.empty, 1) in
+        let board_turn =
+          List.fold_left
+            (fun acc move -> Board.play_move acc move)
+            empty_board_turn moves
+        in
+        make_hint_test
+          (fst board_turn, snd board_turn)
+          (Some expected_safe_move))
+      test_cases *)
+
   let tests =
     List.flatten
       [
@@ -593,6 +633,7 @@ module AiTester = struct
         make_string_of_int_array_length_tests ();
         make_minimax_equals_alpha_beta_tests ();
         make_minimax_choice_tests ();
+        (* make_hint_tests (); *)
       ]
 end
 
