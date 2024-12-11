@@ -11,9 +11,6 @@ let message_of_state state =
   | Board.Draw -> "The game is a draw!"
   | Board.Ongoing -> ""
 
-(* let board_width, board_height, message_height = (700, 600, 35) let
-   cell_dimensions.width, cell_dimensions.height = (board_width / 7,
-   board_height / 6) *)
 let my_blue, my_red, my_yellow = (0x2234C0, 0xE03030, 0xF0F010)
 
 type colors = {
@@ -42,14 +39,12 @@ type dimensions = {
 
 let board_dimensions = { width = 700; height = 600 }
 let message_dimensions = { width = 700; height = 35 }
+let sidebar_width = 200
 
 let cell_dimensions =
   { width = board_dimensions.width / 7; height = board_dimensions.height / 6 }
 
-(* let my_dark_red, my_dark_yellow = (0xB03000, 0xD0D060) *)
-
 let display_board board coor =
-  (* clear_graph (); *)
   let bg_color = colors.board_background in
   set_color bg_color;
   fill_rect 0 0 board_dimensions.width board_dimensions.height;
@@ -74,8 +69,6 @@ let display_board board coor =
          | 'X' -> set_color colors.player_one_highlight
          | 'O' -> set_color colors.player_two_highlight
          | _ -> set_color white);
-      (* let rad = cell_dimensions.width / (if (x, y) = coor then 4 else 3)
-         in *)
       fill_circle
         (gui_x_coor + (cell_dimensions.width / 2))
         (gui_y_coor + (cell_dimensions.height / 2))
@@ -84,8 +77,6 @@ let display_board board coor =
       | 'X' -> set_color colors.player_one
       | 'O' -> set_color colors.player_two
       | _ -> set_color white);
-      (* let rad = cell_dimensions.width / (if (x, y) = coor then 4 else 3)
-         in *)
       fill_circle
         (gui_x_coor + (cell_dimensions.width / 2))
         (gui_y_coor + (cell_dimensions.height / 2))
@@ -93,8 +84,40 @@ let display_board board coor =
     done
   done
 
+let draw_sidebar () =
+  set_color black;
+  fill_rect board_dimensions.width 0 sidebar_width board_dimensions.height
+
+let draw_sidebar_buttons () =
+  let button_width = 150 in
+  let button_height = 50 in
+  let draw_button x y label =
+    set_color 0x282828;
+    fill_rect x y button_width button_height;
+    set_color white;
+    moveto (x + 20) (y + 15);
+    draw_string label
+  in
+  draw_button (board_dimensions.width + 20) 500 "Restart";
+  draw_button (board_dimensions.width + 20) 400 "Exit";
+  draw_button (board_dimensions.width + 20) 300 "Hint";
+  ()
+
+let draw_hint_box hint_message =
+  let box_x = board_dimensions.width + 10 in
+  let box_y = 200 in
+  let box_width = sidebar_width - 20 in
+  let box_height = 70 in
+  (* Draw the hint box *)
+  set_color 0x444444;
+  fill_rect box_x box_y box_width box_height;
+  set_color white;
+  draw_rect box_x box_y box_width box_height;
+  (* Display the hint message *)
+  moveto (box_x + 10) (box_y + (box_height / 2) - 10);
+  draw_string hint_message
+
 let display_message ?state message =
-  (* let text_width, text_height = text_size message in *)
   let message_color =
     match state with
     | Some x -> (
@@ -131,30 +154,61 @@ let rec get_move_input ?message (board, turn) =
     ^ "Player " ^ string_of_int turn ^ " to move");
 
   let status = wait_next_event [ Button_down ] in
-  try
-    let move = status.mouse_x / cell_dimensions.width in
-    let _ = Board.find_move board move in
-    move
-  with x ->
-    get_move_input (board, turn)
-      ~message:
-        ("Invalid input. Please "
-        ^
-        match x with
-        | Failure _ -> "click on a valid column"
-        | Board.BadMove -> "click on a (non-filled) column"
-        | _ -> "make a legal move")
+  if
+    status.mouse_x >= board_dimensions.width + 20
+    && status.mouse_x <= board_dimensions.width + 170
+    && status.mouse_y >= 300 && status.mouse_y <= 350
+  then (
+    match Ai.hint board turn with
+    | Some col ->
+        let hint_message = "Hint: Try column " ^ string_of_int col in
+        draw_hint_box hint_message;
+        get_move_input (board, turn)
+    | None ->
+        let hint_message = "No safe move available." in
+        draw_hint_box hint_message;
+        get_move_input (board, turn))
+  else
+    try
+      let move = status.mouse_x / cell_dimensions.width in
+      let _ = Board.find_move board move in
+      move
+    with x ->
+      get_move_input (board, turn)
+        ~message:
+          ("Invalid input. Please "
+          ^
+          match x with
+          | Failure _ -> "click on a valid column"
+          | Board.BadMove -> "click on a (non-filled) column"
+          | _ -> "make a legal move")
 
-let button_width = 200
-let button_height = 50
-let window_width = 700
-let window_height = 600
-let title_colors = [ 0xFF5733; 0xFF8D1A; 0xFFC300; 0xDAF7A6; 0x33FF57 ]
-let button_background = 0x282828
-let button_text_color = 0xFFFFFF
-let background_color = 0x121212
+let rec loop (board, turn) is_pvp =
+  let move =
+    if (not is_pvp) && turn = 2 then Ai.which_move board
+    else get_move_input (board, turn)
+  in
+  let new_board, new_turn =
+    try Board.play_move (board, turn) move with Board.BadMove -> (board, turn)
+  in
+  display_board new_board (Board.find_move board move);
+  draw_sidebar ();
+  draw_sidebar_buttons ();
+  match Board.get_state new_board (Board.find_move board move) with
+  | Board.Ongoing -> loop (new_board, new_turn) is_pvp
+  | x ->
+      display_message (message_of_state x) ~state:x;
+      ignore (read_key ())
 
-let draw_ascii_title () =
+let welcome_screen () =
+  open_graph
+    (Printf.sprintf " %dx%d" board_dimensions.width
+       (board_dimensions.height + message_dimensions.height));
+  set_window_title "Connect 4";
+  set_color 0x121212;
+  fill_rect 0 0 board_dimensions.width
+    (board_dimensions.height + message_dimensions.height);
+
   let title =
     [
       "                                    __     __ __    ";
@@ -167,45 +221,38 @@ let draw_ascii_title () =
   let start_x = 200 in
   let start_y = 500 in
   let y = ref start_y in
+  let title_colors = [ 0xFF5733; 0xFF8D1A; 0xFFC300; 0xDAF7A6; 0x33FF57 ] in
   List.iteri
     (fun i line ->
       set_color (List.nth title_colors (i mod List.length title_colors));
       moveto start_x !y;
       draw_string line;
       y := !y - 12)
-    title
+    title;
 
-let draw_button x y label =
-  set_color button_background;
-  fill_rect x y button_width button_height;
-  set_color button_text_color;
-  moveto (x + 20) (y + 15);
-  draw_string label
-
-let welcome_screen () =
-  open_graph (Printf.sprintf " %dx%d" window_width window_height);
-  set_window_title "Connect 4";
-  set_color background_color;
-  fill_rect 0 0 window_width window_height;
-  draw_ascii_title ();
+  let button_width = 200 in
+  let button_height = 50 in
+  let draw_button x y label =
+    set_color 0x282828;
+    fill_rect x y button_width button_height;
+    set_color white;
+    moveto (x + 20) (y + 15);
+    draw_string label
+  in
   draw_button 250 300 "Player vs Player";
   draw_button 250 200 "Player vs AI";
 
   let rec wait_for_choice () =
     let status = wait_next_event [ Button_down ] in
     if
-      status.mouse_x >= 250
-      && status.mouse_x <= 250 + button_width
-      && status.mouse_y >= 300
-      && status.mouse_y <= 300 + button_height
+      status.mouse_x >= 250 && status.mouse_x <= 450 && status.mouse_y >= 300
+      && status.mouse_y <= 350
     then (
       close_graph ();
       true)
     else if
-      status.mouse_x >= 250
-      && status.mouse_x <= 250 + button_width
-      && status.mouse_y >= 200
-      && status.mouse_y <= 200 + button_height
+      status.mouse_x >= 250 && status.mouse_x <= 450 && status.mouse_y >= 200
+      && status.mouse_y <= 250
     then (
       close_graph ();
       false)
@@ -213,27 +260,19 @@ let welcome_screen () =
   in
   wait_for_choice ()
 
-let rec loop (board, turn) is_pvp =
-  let move =
-    if (not is_pvp) && turn = 2 then Ai.which_move board
-    else get_move_input (board, turn)
-  in
-  let new_board, new_turn =
-    try Board.play_move (board, turn) move with Board.BadMove -> (board, turn)
-  in
-  display_board new_board (Board.find_move board move);
-  match Board.get_state new_board (Board.find_move board move) with
-  | Board.Ongoing -> loop (new_board, new_turn) is_pvp
-  | x ->
-      display_message (message_of_state x) ~state:x;
-      ignore (read_key ())
-
 let play is_pvp =
   open_graph
-    (Printf.sprintf " %dx%d" board_dimensions.width
+    (Printf.sprintf " %dx%d"
+       (board_dimensions.width + sidebar_width)
        (board_dimensions.height + message_dimensions.height));
   set_window_title "Connect 4";
+  set_color 0x121212;
+  fill_rect 0 0
+    (board_dimensions.width + sidebar_width)
+    (board_dimensions.height + message_dimensions.height);
   display_board Board.empty (-1, -1);
+  draw_sidebar ();
+  draw_sidebar_buttons ();
   try
     let _ = loop (Board.empty, 1) is_pvp in
     ()
