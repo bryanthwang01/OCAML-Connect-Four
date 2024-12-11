@@ -104,3 +104,21 @@ let which_move board =
   let move_and_value_alpha_beta = minimax_alpha_beta (board, 2) in
   print_endline (string_of_int !states_explored);
   fst move_and_value_alpha_beta
+
+let hint board turn =
+  let safe_move = ref None in
+  for col = 0 to 6 do
+    try
+      (* Simulate the player's move *)
+      let new_board = fst (Board.play_move (board, turn) col) in
+      (* Simulate the opponent's best move *)
+      let opp_turn = (turn mod 2) + 1 in
+      let opp_move = minimax_alpha_beta (new_board, opp_turn) |> fst in
+      let opponent_new_board = fst (Board.play_move (new_board, opp_turn) opp_move) in
+      match Board.get_state opponent_new_board (Board.find_move new_board opp_move) with
+      | Board.Win_2 when turn = 1 -> () (* Skip losing moves for Player 1 *)
+      | Board.Win_1 when turn = 2 -> () (* Skip losing moves for Player 2 *)
+      | _ -> if !safe_move = None then safe_move := Some col
+    with Board.BadMove -> ()
+  done;
+  !safe_move

@@ -20,3 +20,7 @@ val minimax_alpha_beta : Board.t * int -> int * int
 (** [minimax_alpha_beta (board, turn)] is a pair [(move, value)] where
     [move] is the "best" move that the minimax search with alpha beta pruning
     finds with valuation of [value] *)
+
+val hint : Board.t -> int -> int option
+(** [hint board turn] suggests a column number that does not lead to immediate
+    loss for the current player [turn], or [None] if no safe move is available. *)
