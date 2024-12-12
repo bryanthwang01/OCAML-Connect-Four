@@ -98,24 +98,11 @@ let draw_sidebar_buttons () =
     moveto (x + 20) (y + 15);
     draw_string label
   in
-  draw_button (board_dimensions.width + 20) 500 "Restart";
+  draw_button (board_dimensions.width + 20) 500 "Hint";
   draw_button (board_dimensions.width + 20) 400 "Exit";
-  draw_button (board_dimensions.width + 20) 300 "Hint";
   ()
 
-let draw_hint_box hint_message =
-  let box_x = board_dimensions.width + 10 in
-  let box_y = 200 in
-  let box_width = sidebar_width - 20 in
-  let box_height = 70 in
-  (* Draw the hint box *)
-  set_color 0x444444;
-  fill_rect box_x box_y box_width box_height;
-  set_color white;
-  draw_rect box_x box_y box_width box_height;
-  (* Display the hint message *)
-  moveto (box_x + 10) (box_y + (box_height / 2) - 10);
-  draw_string hint_message
+let play_sound () = Graphics.sound 440 100
 
 let display_message ?state message =
   let message_color =
@@ -146,6 +133,95 @@ let display_message ?state message =
   moveto 20 (board_dimensions.height + 10);
   draw_string message
 
+let celebration_p1 = [ "  \\o/"; "   | "; "  / \\" ]
+let celebration_p2 = [ "  \\o/"; "   | "; "  / \\" ]
+
+(* Define colors for victory screens *)
+let win_color_1 = 0xFFCCCC (* Light Red for Player 1 *)
+let win_color_2 = 0xCCFFCC (* Light Green for Player 2 *)
+
+let draw_large_text text x y scale =
+  (* Draw each character in the text with scaling *)
+  String.iteri
+    (fun i char ->
+      let offset_x = x + (i * scale * 8) in
+      (* Adjust horizontal spacing *)
+      let offset_y = y in
+      for dx = 0 to scale - 1 do
+        for dy = 0 to scale - 1 do
+          moveto (offset_x + dx) (offset_y + dy);
+          draw_char char
+        done
+      done)
+    text
+
+let celebrate_winner state =
+  let display_ascii ascii_art =
+    let x = 100 in
+    let start_y = 400 in
+    let y = ref start_y in
+    List.iter
+      (fun line ->
+        moveto x !y;
+        draw_string line;
+        y := !y - 20)
+      ascii_art
+  in
+
+  (* Set the background color based on the winner *)
+  let bg_color =
+    match state with
+    | Board.Win_1 -> win_color_1
+    | Board.Win_2 -> win_color_2
+    | _ -> white
+  in
+
+  (* Clear only the board area with the selected background color *)
+  set_color bg_color;
+  fill_rect 0 0 board_dimensions.width
+    (board_dimensions.height + message_dimensions.height);
+
+  let text =
+    match state with
+    | Board.Win_1 -> "PLAYER 1 WINS!"
+    | Board.Win_2 -> "PLAYER 2 WINS!"
+    | _ -> "GAME OVER!"
+  in
+  set_color black;
+  draw_large_text text 50 300 3;
+  (* Scale = 3 for larger text *)
+  (* Display victory ASCII art *)
+  let ascii_art =
+    match state with
+    | Board.Win_1 -> celebration_p1
+    | Board.Win_2 -> celebration_p2
+    | _ -> [ "Game Over!" ]
+  in
+  set_color black;
+  display_ascii ascii_art;
+
+  (* Draw the sidebar again to ensure it remains visible *)
+  draw_sidebar ();
+  draw_sidebar_buttons ();
+
+  (* Wait for user interaction, allowing sidebar buttons to work *)
+  let rec wait_for_exit () =
+    let status = wait_next_event [ Button_down ] in
+    if
+      status.mouse_x >= board_dimensions.width + 20
+      && status.mouse_x <= board_dimensions.width + 170
+    then
+      if status.mouse_y >= 400 && status.mouse_y <= 450 then
+        exit 0 (* Exit button *)
+      else if status.mouse_y >= 500 && status.mouse_y <= 550 then
+        (* Hint button does nothing post-game, leaving empty just in case we
+           need it *)
+        wait_for_exit ()
+      else wait_for_exit ()
+    else wait_for_exit ()
+  in
+  wait_for_exit ()
+
 let rec get_move_input ?message (board, turn) =
   display_message
     ((match message with
@@ -154,20 +230,22 @@ let rec get_move_input ?message (board, turn) =
     ^ "Player " ^ string_of_int turn ^ " to move");
 
   let status = wait_next_event [ Button_down ] in
+  play_sound ();
   if
     status.mouse_x >= board_dimensions.width + 20
     && status.mouse_x <= board_dimensions.width + 170
-    && status.mouse_y >= 300 && status.mouse_y <= 350
-  then (
+    && status.mouse_y >= 400 && status.mouse_y <= 450
+  then exit 0
+  else if
+    status.mouse_x >= board_dimensions.width + 20
+    && status.mouse_x <= board_dimensions.width + 170
+    && status.mouse_y >= 500 && status.mouse_y <= 550
+  then
     match Ai.hint board turn with
     | Some col ->
-        let hint_message = "Hint: Try column " ^ string_of_int col in
-        draw_hint_box hint_message;
-        get_move_input (board, turn)
-    | None ->
-        let hint_message = "No safe move available." in
-        draw_hint_box hint_message;
-        get_move_input (board, turn))
+        let hint_message = "Hint: Try column " ^ string_of_int (col + 1) in
+        get_move_input (board, turn) ~message:hint_message
+    | None -> get_move_input (board, turn) ~message:"No Winning Move"
   else
     try
       let move = status.mouse_x / cell_dimensions.width in
@@ -196,9 +274,7 @@ let rec loop (board, turn) is_pvp =
   draw_sidebar_buttons ();
   match Board.get_state new_board (Board.find_move board move) with
   | Board.Ongoing -> loop (new_board, new_turn) is_pvp
-  | x ->
-      display_message (message_of_state x) ~state:x;
-      ignore (read_key ())
+  | x -> if celebrate_winner x then exit 0
 
 let welcome_screen () =
   open_graph

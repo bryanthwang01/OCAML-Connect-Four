@@ -105,31 +105,88 @@ let which_move board =
   print_endline (string_of_int !states_explored);
   fst move_and_value_alpha_beta
 
-  let hint board turn =
-    let safe_move = ref None in
-    for col = 0 to 6 do
-      try
-        (* Check if the column is playable *)
-        let new_board = fst (Board.play_move (board, turn) col) in
-        let opponent_turn = (turn mod 2) + 1 in
-  
-        (* Evaluate the opponent's possible wins *)
-        let opponent_can_win =
-          List.exists (fun opp_col ->
-            try
-              let opponent_board = fst (Board.play_move (new_board, opponent_turn) opp_col) in
-              match Board.get_state opponent_board (Board.find_move new_board opp_col) with
-              | Board.Win_1 when turn = 2 -> true
-              | Board.Win_2 when turn = 1 -> true
-              | _ -> false
-            with Board.BadMove -> false (* Ignore invalid opponent moves *)
-          ) [0; 1; 2; 3; 4; 5; 6]
-        in
-  
-        (* If no opponent win exists, this column is safe *)
-        if not opponent_can_win && !safe_move = None then
-          safe_move := Some col
-      with Board.BadMove -> () (* Ignore invalid columns *)
-    done;
-  
-    !safe_move
+(* let hint board turn = let safe_move = ref None in for col = 0 to 6 do try (*
+   Check if the column is playable *) let new_board = fst (Board.play_move
+   (board, turn) col) in let opponent_turn = (turn mod 2) + 1 in
+
+   (* Evaluate the opponent's possible wins *) let opponent_can_win =
+   List.exists (fun opp_col -> try let opponent_board = fst (Board.play_move
+   (new_board, opponent_turn) opp_col) in match Board.get_state opponent_board
+   (Board.find_move new_board opp_col) with | Board.Win_1 when turn = 2 -> true
+   | Board.Win_2 when turn = 1 -> true | _ -> false with Board.BadMove -> false
+   (* Ignore invalid opponent moves *)) [ 0; 1; 2; 3; 4; 5; 6 ] in
+
+   (* If no opponent win exists, this column is safe *) if (not
+   opponent_can_win) && !safe_move = None then safe_move := Some col with
+   Board.BadMove -> () (* Ignore invalid columns *) done;
+
+   !safe_move *)
+
+let leads_to_loss board col =
+  try
+    (* Simulate the player's move in the given column *)
+    let new_board = fst (Board.play_move (board, 1) col) in
+    (* Check all opponent moves for threats *)
+    List.exists
+      (fun opp_col ->
+        try
+          (* Simulate opponent's move *)
+          let opponent_board = fst (Board.play_move (new_board, 2) opp_col) in
+          (* Check if this leads to an immediate win for the opponent *)
+          match
+            Board.get_state opponent_board (Board.find_move new_board opp_col)
+          with
+          | Win_2 -> true (* Opponent wins *)
+          | _ -> false (* No win *)
+        with Board.BadMove -> false) (* Ignore invalid opponent moves *)
+      [ 0; 1; 2; 3; 4; 5; 6 ]
+  with Board.BadMove -> false (* Ignore invalid player moves *)
+
+let hint board turn =
+  let opponent_turn = (turn mod 2) + 1 in
+
+  (* Helper function to check if the opponent can win in a specific column *)
+  let opponent_can_win board col =
+    try
+      let opponent_board = fst (Board.play_move (board, opponent_turn) col) in
+      match Board.get_state opponent_board (Board.find_move board col) with
+      | Win_1 when opponent_turn = 1 -> true
+      | Win_2 when opponent_turn = 2 -> true
+      | _ -> false
+    with Board.BadMove -> false
+  in
+
+  (* Helper function to check if a column is playable *)
+  let is_playable board col =
+    try
+      ignore (Board.find_move board col);
+      true
+    with Board.BadMove -> false
+  in
+
+  (* Identify if there are immediate threats that need blocking *)
+  let block_moves =
+    List.filter (fun col -> opponent_can_win board col) [ 0; 1; 2; 3; 4; 5; 6 ]
+  in
+
+  (* If there are blocking moves, prioritize them *)
+  match block_moves with
+  | block :: _ ->
+      Printf.printf "Immediate threat detected. Blocking column %d.\n" block;
+      Some block
+  | [] -> (
+      (* If no immediate threats, recommend any safe move *)
+      let safe_moves = ref [] in
+      for col = 0 to 6 do
+        if is_playable board col && not (leads_to_loss board col) then
+          safe_moves := col :: !safe_moves
+      done;
+
+      (* Choose the first safe move or return None if no safe moves exist *)
+      match !safe_moves with
+      | [] ->
+          Printf.printf "No safe moves available.\n";
+          None
+      | safe :: _ ->
+          Printf.printf "Chosen safe move: Column %d\n" safe;
+          Some safe)
