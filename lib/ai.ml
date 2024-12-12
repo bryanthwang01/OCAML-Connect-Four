@@ -105,23 +105,6 @@ let which_move board =
   print_endline (string_of_int !states_explored);
   fst move_and_value_alpha_beta
 
-(* let hint board turn = let safe_move = ref None in for col = 0 to 6 do try (*
-   Check if the column is playable *) let new_board = fst (Board.play_move
-   (board, turn) col) in let opponent_turn = (turn mod 2) + 1 in
-
-   (* Evaluate the opponent's possible wins *) let opponent_can_win =
-   List.exists (fun opp_col -> try let opponent_board = fst (Board.play_move
-   (new_board, opponent_turn) opp_col) in match Board.get_state opponent_board
-   (Board.find_move new_board opp_col) with | Board.Win_1 when turn = 2 -> true
-   | Board.Win_2 when turn = 1 -> true | _ -> false with Board.BadMove -> false
-   (* Ignore invalid opponent moves *)) [ 0; 1; 2; 3; 4; 5; 6 ] in
-
-   (* If no opponent win exists, this column is safe *) if (not
-   opponent_can_win) && !safe_move = None then safe_move := Some col with
-   Board.BadMove -> () (* Ignore invalid columns *) done;
-
-   !safe_move *)
-
 let leads_to_loss board col =
   try
     (* Simulate the player's move in the given column *)
