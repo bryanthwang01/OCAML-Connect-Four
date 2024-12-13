@@ -133,12 +133,27 @@ let display_message ?state message =
   moveto 20 (board_dimensions.height + 10);
   draw_string message
 
-let celebration_p1 = [ "  \\o/"; "   | "; "  / \\" ]
-let celebration_p2 = [ "  \\o/"; "   | "; "  / \\" ]
+let celebration_p1 =
+  [
+    "  ___        _  __      ___         _ ";
+    " | _ \\___ __| | \\ \\    / (_)_ _  __| |";
+    " |   / -_) _` |  \\ \\/\\/ /| | ' \\(_-<_|";
+    " |_|_\\___\\__,_|   \\_/\\_/ |_|_||_/__(_)";
+    "                                       ";
+  ]
+
+let celebration_p2 =
+  [
+    "  __   __   _ _                     _         _ ";
+    "  \\ \\ / /__| | |_____ __ __ __ __ _(_)_ _  __| |";
+    "   \\ V / -_) | / _ \\ V  V / \\ V  V / | ' \\(_-<_|";
+    "    |_|\\___|_|_\\___/\\_/\\_/   \\_/\\_/|_|_||_/__(_)";
+    "                                                ";
+  ]
 
 (* Define colors for victory screens *)
-let win_color_1 = 0xFFCCCC (* Light Red for Player 1 *)
-let win_color_2 = 0xCCFFCC (* Light Green for Player 2 *)
+let win_color_1 = 0xB22222 (* Light Red for Player 1 *)
+let win_color_2 = 0xD4AF37 (* Light Green for Player 2 *)
 
 let draw_large_text text x y scale =
   (* Draw each character in the text with scaling *)
@@ -157,14 +172,14 @@ let draw_large_text text x y scale =
 
 let celebrate_winner state =
   let display_ascii ascii_art =
-    let x = 100 in
-    let start_y = 400 in
+    let x = 250 in
+    let start_y = 350 in
     let y = ref start_y in
     List.iter
       (fun line ->
         moveto x !y;
         draw_string line;
-        y := !y - 20)
+        y := !y - 12)
       ascii_art
   in
 
@@ -188,7 +203,7 @@ let celebrate_winner state =
     | _ -> "GAME OVER!"
   in
   set_color black;
-  draw_large_text text 50 300 3;
+  draw_large_text text 200 450 3;
   (* Scale = 3 for larger text *)
   (* Display victory ASCII art *)
   let ascii_art =
@@ -245,7 +260,7 @@ let rec get_move_input ?message (board, turn) =
     | Some col ->
         let hint_message = "Hint: Try column " ^ string_of_int (col + 1) in
         get_move_input (board, turn) ~message:hint_message
-    | None -> get_move_input (board, turn) ~message:"No Winning Move"
+    | None -> get_move_input (board, turn) ~message:"No Winning"
   else
     try
       let move = status.mouse_x / cell_dimensions.width in
