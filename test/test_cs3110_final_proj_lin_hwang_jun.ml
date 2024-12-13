@@ -249,6 +249,7 @@ module BoardTester = struct
           (fun case -> make_backs_diagonal_four_tests case)
           backs_diagonal;
       ]
+    
 
   let tests =
     List.flatten
@@ -570,6 +571,10 @@ module AiTester = struct
         ([ 1; 1; 2; 2; 3; 3 ], 6);
         ([ 1; 0; 2; 2; 3 ], 3);
         ([ 0; 0; 1; 2; 6; 1; 1; 2 ], 3);
+        ([3; 3; 3; 4; 4; 4], 4);
+        ([0; 0; 1; 2; 2; 3; 1; 1], 1);
+        ([3; 0; 4; 1; 2; 6; 5; 2; 4; 3; 2; 1; 6; 5; 0; 4], 5);
+
       ]
     in
     List.map
@@ -584,10 +589,14 @@ module AiTester = struct
         make_minimax_choice_test board_turn bad_move)
       test_cases
 
-  let make_hint_test (board, turn) expected_move =
-    ""
-    >:: fun _ ->
-  assert (Ai.hint board turn = expected_move)
+  
+      let make_hint_test (board, turn) expected_move =
+        Printf.printf "Testing hint for turn: %d\n" turn;
+        Printf.printf "Current board state:\n%s\n" (Board.string_of_board board);
+        Printf.printf "Expected move: %s\n"
+          (match expected_move with Some col -> string_of_int col | None -> "None");
+        "" >:: fun _ ->
+        assert (Ai.hint board turn = expected_move)
 
   let make_hint_tests () =
     let test_cases = [
@@ -605,6 +614,24 @@ module AiTester = struct
 
       (* Test Case 5: Avoid Diagonal Loss *)
       ([1; 2; 2; 1; 3; 3; 4; 4; 5; 5; 5; 4],5); 
+
+      (* Test Case 6: Empty Board *)
+      ([],6); 
+
+      (* Test Case 7: Almost Full Board *)
+      ([0; 0; 1; 1; 2; 2; 3; 3; 4; 4; 5; 5; 6; 6], 6);
+
+      (* Test Case 8: All Columns Full Except One *)
+      ([0; 0; 0; 0; 0; 0; 1; 1; 1; 1; 1; 1; 2; 2; 2; 2; 2; 2; 3], 4);
+
+      (* Test Case 9: Multiple Safe Moves *)
+      ([0; 1; 0; 1; 2; 1; 3; 4], 1);
+
+      (* Test Case 10: Multiple Winning Moves *)
+      ([0; 1; 0; 1; 2; 2; 3; 3], 6);
+
+      (* Test Case 11: No Safe Move *)
+      ([3; 3; 4; 4; 5; 5; 6; 6; 3; 3; 4; 4; 5; 5], 5);
 
 
     ] in
